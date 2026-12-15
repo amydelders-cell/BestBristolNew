@@ -330,6 +330,95 @@ export const DWARF_PLANETS = [
     surface: 'icy',
     description:
       'A very distant trans-Neptunian object on an extreme elongated orbit — closer than 76 AU at perihelion, further than 900 AU at aphelion, taking about 11,400 years to circle the Sun. Sedna is one of the reddest bodies known and is widely considered a dwarf-planet candidate, though not yet formally classified by the IAU.'
+  },
+  {
+    id: 'orcus',
+    name: 'Orcus',
+    type: 'Dwarf planet',
+    radiusKm: 455,
+    distanceAU: 39.42,
+    eccentricity: 0.2201,
+    orbitalDays: 90395,
+    rotationHours: 10.09,
+    tiltDeg: 0,
+    color: 0x8a8e94,
+    surface: 'icy',
+    description:
+      'Sometimes called the "anti-Pluto" because it shares a very similar orbit but always sits on the opposite side of the Sun. A plutino in 2:3 resonance with Neptune, Orcus has water-ice and ammonia on its surface.',
+    moons: [
+      {
+        id: 'vanth', name: 'Vanth', radiusKm: 221, distanceKm: 8999, orbitalDays: 9.54,
+        rotationHours: 9.54 * 24, tiltDeg: 0, color: 0x6c655e, surface: 'icy',
+        description: 'A surprisingly large and dark moon of Orcus, making the system almost a double dwarf planet like Pluto–Charon.'
+      }
+    ]
+  },
+  {
+    id: 'quaoar',
+    name: 'Quaoar',
+    type: 'Dwarf planet',
+    radiusKm: 555,
+    distanceAU: 43.69,
+    eccentricity: 0.0391,
+    orbitalDays: 105481,
+    rotationHours: 17.68,
+    tiltDeg: 0,
+    color: 0xc07a55,
+    surface: 'icy',
+    rings: { innerKm: 4100, outerKm: 4500, color: 0x888888, opacity: 0.35 },
+    description:
+      'A reddish classical Kuiper-belt object. In 2023 Quaoar was found to have a ring system far outside the distance where moons were thought to be able to form — one of just a handful of ringed minor bodies.',
+    moons: [
+      {
+        id: 'weywot', name: 'Weywot', radiusKm: 85, distanceKm: 13289, orbitalDays: 12.438,
+        rotationHours: 12.438 * 24, tiltDeg: 0, color: 0xa08273, surface: 'icy',
+        description: 'The small moon of Quaoar, discovered in 2007.'
+      }
+    ]
+  },
+  {
+    id: 'gonggong',
+    name: 'Gonggong',
+    type: 'Dwarf planet',
+    radiusKm: 615,
+    distanceAU: 67.21,
+    eccentricity: 0.5006,
+    orbitalDays: 201320,
+    rotationHours: 22.4,
+    tiltDeg: 0,
+    color: 0xa0321e,
+    surface: 'icy',
+    description:
+      'One of the largest known trans-Neptunian objects and among the reddest, thanks to methane ice on its surface. Named after a Chinese water deity associated with floods and chaos.',
+    moons: [
+      {
+        id: 'xiangliu', name: 'Xiangliu', radiusKm: 50, distanceKm: 24000, orbitalDays: 25,
+        rotationHours: 25 * 24, tiltDeg: 0, color: 0x7d6c5a, surface: 'icy',
+        description: 'The sole known moon of Gonggong, named for a nine-headed snake monster in Chinese mythology.'
+      }
+    ]
+  },
+  {
+    id: 'salacia',
+    name: 'Salacia',
+    type: 'Dwarf planet',
+    radiusKm: 423,
+    distanceAU: 42.19,
+    eccentricity: 0.1058,
+    orbitalDays: 100062,
+    rotationHours: 6.5,
+    tiltDeg: 0,
+    color: 0x6e7278,
+    surface: 'icy',
+    description:
+      'A dark, neutral-grey Kuiper-belt object, less reflective than most of its neighbours. Named after the Roman goddess of salt water, wife of Neptune.',
+    moons: [
+      {
+        id: 'actaea', name: 'Actaea', radiusKm: 140, distanceKm: 5619, orbitalDays: 5.49,
+        rotationHours: 5.49 * 24, tiltDeg: 0, color: 0x605f5a, surface: 'icy',
+        description: 'The relatively large moon of Salacia, making the pair one of the more binary-like dwarf systems.'
+      }
+    ]
   }
 ];
 
