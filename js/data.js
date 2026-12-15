@@ -92,7 +92,35 @@ export const PLANETS = [
     color: 0xc1440e,
     surface: 'mars',
     description:
-      'The "Red Planet," its rusty colour comes from iron-oxide dust. Mars hosts the Solar System’s tallest mountain, Olympus Mons, and seasonal polar caps of CO₂ and water ice.'
+      'The "Red Planet," its rusty colour comes from iron-oxide dust. Mars hosts the Solar System’s tallest mountain, Olympus Mons, and seasonal polar caps of CO₂ and water ice.',
+    moons: [
+      {
+        id: 'phobos',
+        name: 'Phobos',
+        radiusKm: 11.267,
+        distanceKm: 9376,
+        orbitalDays: 0.3189,
+        rotationHours: 7.65,
+        tiltDeg: 0,
+        color: 0x7a6a5e,
+        surface: 'moon',
+        description:
+          'The larger and inner of Mars’s two moons. Phobos orbits so close to Mars — below the synchronous altitude — that it rises in the west and sets in the east, and is slowly spiralling inward: in about 50 million years it will either crash into Mars or break up into a ring.'
+      },
+      {
+        id: 'deimos',
+        name: 'Deimos',
+        radiusKm: 6.2,
+        distanceKm: 23463,
+        orbitalDays: 1.263,
+        rotationHours: 30.31,
+        tiltDeg: 0,
+        color: 0x8a7a6a,
+        surface: 'moon',
+        description:
+          'The smaller, outer moon of Mars. Deimos is a dark, heavily-cratered body thought to be a captured asteroid, and appears from the Martian surface as little more than a bright star crossing the sky.'
+      }
+    ]
   },
   {
     id: 'jupiter',
