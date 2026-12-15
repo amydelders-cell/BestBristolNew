@@ -198,10 +198,9 @@ export class SolarSystem {
     const distance = this._distanceMap(data.distanceAU);
     const radius = this._radiusMap(data.radiusKm);
 
-    // Tilt group keeps the axial tilt isolated from the spin so we can
-    // freely advance rotation.y on the body without polluting the tilt.
+    // Tilt group holds the axial tilt + offset from sun. Its position is
+    // updated every frame to trace the body's elliptical orbit (sun at focus).
     const tiltGroup = new THREE.Group();
-    tiltGroup.position.set(distance, 0, 0);
     tiltGroup.rotation.z = THREE.MathUtils.degToRad(data.tiltDeg || 0);
     orbitGroup.add(tiltGroup);
 
@@ -216,25 +215,31 @@ export class SolarSystem {
       tiltGroup.add(ringMesh);
     }
 
-    // Orbit line
+    // Orbit line (ellipse with sun at focus)
     const orbitLine = this._makeOrbitLine(distance, data.eccentricity || 0);
     this.root.add(orbitLine);
+    // Give each orbit a random longitude-of-perihelion so highly elliptical
+    // ones don't all align along the +X axis.
+    const perihelionRot = Math.random() * Math.PI * 2;
+    orbitLine.rotation.y = perihelionRot;
     this.orbitLines.push(orbitLine);
 
     const entry = {
       data,
-      object3D: body,            // spinning body mesh
-      tiltGroup,                 // holds axial tilt + offset from sun
-      orbitGroup,                // rotated to position the body around sun
+      object3D: body,
+      tiltGroup,
+      orbitGroup,
       orbitLine,
-      distance,
+      distance,                 // semi-major axis in scene units
       radius,
-      angle: Math.random() * Math.PI * 2,
+      eccentricity: data.eccentricity || 0,
+      perihelionRot,            // orientation of the orbit's major axis
+      angle: Math.random() * Math.PI * 2, // true anomaly
       moons: []
     };
 
-    // Set initial angle
-    orbitGroup.rotation.y = entry.angle;
+    // Place the body on its orbit immediately
+    this._updateOrbitPosition(entry);
 
     // Moons
     if (data.moons) {
@@ -368,7 +373,8 @@ export class SolarSystem {
     const points = [];
     const a = radius;
     const b = radius * Math.sqrt(1 - eccentricity * eccentricity);
-    const c = radius * eccentricity; // focal offset
+    const c = radius * eccentricity; // focal offset: sun sits at (0,0,0)
+    // Trace ellipse so that perihelion is on +X and the sun is at a focus.
     for (let i = 0; i <= segments; i++) {
       const t = (i / segments) * Math.PI * 2;
       points.push(new THREE.Vector3(Math.cos(t) * a - c, 0, Math.sin(t) * b));
@@ -376,6 +382,22 @@ export class SolarSystem {
     const geo = new THREE.BufferGeometry().setFromPoints(points);
     const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
     return new THREE.Line(geo, mat);
+  }
+
+  // Place the body on its ellipse (with sun at focus) using the true anomaly
+  // held in entry.angle. Applies the random longitude-of-perihelion offset.
+  _updateOrbitPosition(entry) {
+    const a = entry.distance;
+    const e = entry.eccentricity || 0;
+    const nu = entry.angle;
+    const r = a * (1 - e * e) / (1 + e * Math.cos(nu));
+    // Local-frame position (perihelion on +X)
+    const x = r * Math.cos(nu);
+    const z = r * Math.sin(nu);
+    // Rotate into world by the orbit's longitude-of-perihelion
+    const rot = entry.perihelionRot || 0;
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    entry.tiltGroup.position.set(x * cos - z * sin, 0, x * sin + z * cos);
   }
 
   // ---- Labels --------------------------------------------------------------
@@ -525,17 +547,19 @@ export class SolarSystem {
       const newR = v ? this._realRadiusMap(entry.data.radiusKm) : this._radiusMap(entry.data.radiusKm);
       const newD = v ? this._realDistanceMap(entry.data.distanceAU) : this._distanceMap(entry.data.distanceAU);
       entry.object3D.scale.setScalar(newR / entry.radius);
-      entry.tiltGroup.position.set(newD, 0, 0);
-      // rebuild orbit line
+      entry.distance = newD;
+      // Rebuild orbit line with new semi-major axis, keep perihelion rotation
       this.root.remove(entry.orbitLine);
       const idx = this.orbitLines.indexOf(entry.orbitLine);
       if (idx >= 0) this.orbitLines.splice(idx, 1);
       const newLine = this._makeOrbitLine(newD, entry.data.eccentricity || 0);
+      newLine.rotation.y = entry.perihelionRot || 0;
       newLine.visible = this.showOrbits;
       this.root.add(newLine);
       this.orbitLines.push(newLine);
       entry.orbitLine = newLine;
-      entry.distance = newD;
+      // Re-place body on the resized ellipse
+      this._updateOrbitPosition(entry);
     }
   }
   setStarfield(v) {
@@ -659,10 +683,17 @@ export class SolarSystem {
     for (const [id, entry] of this.bodies) {
       if (id === 'sun') continue;
       const d = entry.data;
-      // Orbital motion
+      // Orbital motion — advance true anomaly then place on ellipse
       const orbitalDays = Math.abs(d.orbitalDays || 365);
       const orbitalRate = (Math.PI * 2) / orbitalDays;
-      entry.orbitGroup.rotation.y += orbitalRate * days * (d.orbitalDays < 0 ? -1 : 1);
+      entry.angle += orbitalRate * days * (d.orbitalDays < 0 ? -1 : 1);
+      // Moons don't use the elliptical math (no eccentricity data), keep them
+      // on the orbitGroup rotation path.
+      if (entry.isMoon) {
+        entry.orbitGroup.rotation.y = entry.angle;
+      } else {
+        this._updateOrbitPosition(entry);
+      }
 
       // Self rotation
       const rotHours = d.rotationHours || 24;
