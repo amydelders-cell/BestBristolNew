@@ -20,7 +20,7 @@ import {
 const SCENE_RADIUS = 80;        // overall extent of the system in scene units (compressed)
 const SUN_RENDER_RADIUS = 3.2;
 const PLANET_RADIUS_RANGE = [0.18, 1.6];
-const MOON_RADIUS_RANGE = [0.04, 0.45];
+const MOON_RADIUS_RANGE = [0.09, 0.45];
 
 export class SolarSystem {
   constructor(canvas) {
@@ -239,8 +239,11 @@ export class SolarSystem {
     // Moons
     if (data.moons) {
       for (const m of data.moons) {
+        // Log-based scaling so tiny moons (Phobos, Deimos, Styx…) still
+        // register visually, while the Moon stays the biggest.
         const moonRadius = THREE.MathUtils.clamp(
-          MOON_RADIUS_RANGE[0] + (m.radiusKm / 1737) * (MOON_RADIUS_RANGE[1] - MOON_RADIUS_RANGE[0]),
+          MOON_RADIUS_RANGE[0] + (Math.log(m.radiusKm + 1) / Math.log(1737)) *
+            (MOON_RADIUS_RANGE[1] - MOON_RADIUS_RANGE[0]),
           MOON_RADIUS_RANGE[0], MOON_RADIUS_RANGE[1]
         );
         // Spread moons out so they don't overlap parent visually
