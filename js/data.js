@@ -315,6 +315,21 @@ export const DWARF_PLANETS = [
         description: 'The only known moon of Eris, named after the Greek goddess of lawlessness.'
       }
     ]
+  },
+  {
+    id: 'sedna',
+    name: 'Sedna',
+    type: 'Dwarf planet',
+    radiusKm: 498,
+    distanceAU: 506,
+    eccentricity: 0.8496,
+    orbitalDays: 4163250, // ~11,400 years
+    rotationHours: 10.273,
+    tiltDeg: 0,
+    color: 0xb43826, // one of the reddest objects in the Solar System
+    surface: 'icy',
+    description:
+      'A very distant trans-Neptunian object on an extreme elongated orbit — closer than 76 AU at perihelion, further than 900 AU at aphelion, taking about 11,400 years to circle the Sun. Sedna is one of the reddest bodies known and is widely considered a dwarf-planet candidate, though not yet formally classified by the IAU.'
   }
 ];
 
