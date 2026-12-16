@@ -135,7 +135,29 @@ export const PLANETS = [
     color: 0xd8b48a,
     surface: 'jupiter',
     description:
-      'The largest planet, with more than twice the mass of all the others combined. Its banded clouds and Great Red Spot — a storm larger than Earth — are visible even in small telescopes.'
+      'The largest planet, with more than twice the mass of all the others combined. Its banded clouds and Great Red Spot — a storm larger than Earth — are visible even in small telescopes.',
+    moons: [
+      {
+        id: 'io', name: 'Io', radiusKm: 1821.6, distanceKm: 421800, orbitalDays: 1.769,
+        rotationHours: 1.769 * 24, tiltDeg: 0, color: 0xe6d16a, surface: 'moon',
+        description: 'The most volcanically active body in the Solar System — hundreds of active volcanoes paint its sulphurous yellow-orange surface, driven by tidal heating from Jupiter.'
+      },
+      {
+        id: 'europa', name: 'Europa', radiusKm: 1560.8, distanceKm: 671100, orbitalDays: 3.551,
+        rotationHours: 3.551 * 24, tiltDeg: 0.1, color: 0xd6c8a8, surface: 'moon',
+        description: 'A smooth ice shell cracked by reddish streaks, hiding a global ocean of liquid water beneath — one of the best places to look for life beyond Earth.'
+      },
+      {
+        id: 'ganymede', name: 'Ganymede', radiusKm: 2634.1, distanceKm: 1070400, orbitalDays: 7.155,
+        rotationHours: 7.155 * 24, tiltDeg: 0.2, color: 0xa8998a, surface: 'moon',
+        description: 'The largest moon in the Solar System — bigger than the planet Mercury. Ganymede is the only moon known to generate its own magnetic field.'
+      },
+      {
+        id: 'callisto', name: 'Callisto', radiusKm: 2410.3, distanceKm: 1882700, orbitalDays: 16.69,
+        rotationHours: 16.69 * 24, tiltDeg: 0, color: 0x6a5e52, surface: 'moon',
+        description: 'The most heavily cratered body in the Solar System, with an ancient dark surface that has barely changed for four billion years.'
+      }
+    ]
   },
   {
     id: 'saturn',
@@ -151,7 +173,44 @@ export const PLANETS = [
     surface: 'saturn',
     rings: { innerKm: 74500, outerKm: 140000, color: 0xd9c7a0, opacity: 0.85 },
     description:
-      'Famed for its bright icy ring system. Saturn is the least dense planet — lighter than water — and rotates so quickly it bulges noticeably at the equator.'
+      'Famed for its bright icy ring system. Saturn is the least dense planet — lighter than water — and rotates so quickly it bulges noticeably at the equator.',
+    moons: [
+      {
+        id: 'mimas', name: 'Mimas', radiusKm: 198.2, distanceKm: 185540, orbitalDays: 0.942,
+        rotationHours: 0.942 * 24, tiltDeg: 0, color: 0xcfcbc3, surface: 'moon',
+        description: 'A small round moon dominated by the giant crater Herschel, giving it an uncanny resemblance to the Death Star.'
+      },
+      {
+        id: 'enceladus', name: 'Enceladus', radiusKm: 252.1, distanceKm: 237948, orbitalDays: 1.370,
+        rotationHours: 1.370 * 24, tiltDeg: 0, color: 0xf4f0ec, surface: 'moon',
+        description: 'A brilliantly white ice moon venting water geysers from its south pole — a global subsurface ocean makes it another prime target in the search for life.'
+      },
+      {
+        id: 'tethys', name: 'Tethys', radiusKm: 531.1, distanceKm: 294619, orbitalDays: 1.888,
+        rotationHours: 1.888 * 24, tiltDeg: 0, color: 0xd6d0c4, surface: 'moon',
+        description: 'A pale, mostly-water-ice moon carrying the huge Ithaca Chasma — a canyon stretching three-quarters of the way around it.'
+      },
+      {
+        id: 'dione', name: 'Dione', radiusKm: 561.4, distanceKm: 377396, orbitalDays: 2.737,
+        rotationHours: 2.737 * 24, tiltDeg: 0, color: 0xc8c2b4, surface: 'moon',
+        description: 'A bright, cratered moon crossed by wispy ice cliffs that glow in the Saturn-light.'
+      },
+      {
+        id: 'rhea', name: 'Rhea', radiusKm: 763.8, distanceKm: 527108, orbitalDays: 4.518,
+        rotationHours: 4.518 * 24, tiltDeg: 0, color: 0xbab4a8, surface: 'moon',
+        description: 'Saturn’s second-largest moon, an icy and heavily cratered world with a tenuous oxygen-CO₂ exosphere.'
+      },
+      {
+        id: 'titan', name: 'Titan', radiusKm: 2574.7, distanceKm: 1221870, orbitalDays: 15.945,
+        rotationHours: 15.945 * 24, tiltDeg: 0, color: 0xd8a94e, surface: 'moon',
+        description: 'The only moon with a thick atmosphere — nitrogen-rich and orange — and the only body other than Earth known to have stable surface liquid (methane lakes and rivers).'
+      },
+      {
+        id: 'iapetus', name: 'Iapetus', radiusKm: 734.5, distanceKm: 3560820, orbitalDays: 79.33,
+        rotationHours: 79.33 * 24, tiltDeg: 0, color: 0x8c7a62, surface: 'moon',
+        description: 'The two-toned moon — one hemisphere is coated in dark reddish dust, the other is bright ice. A tall equatorial ridge gives it a walnut-like profile.'
+      }
+    ]
   },
   {
     id: 'uranus',
@@ -209,7 +268,19 @@ export const PLANETS = [
     color: 0x3a64d8,
     surface: 'neptune',
     description:
-      'The windiest planet, with supersonic jet streams. Neptune’s rich-blue colour comes from methane in its upper atmosphere absorbing red light.'
+      'The windiest planet, with supersonic jet streams. Neptune’s rich-blue colour comes from methane in its upper atmosphere absorbing red light.',
+    moons: [
+      {
+        id: 'proteus', name: 'Proteus', radiusKm: 210, distanceKm: 117647, orbitalDays: 1.122,
+        rotationHours: 1.122 * 24, tiltDeg: 0, color: 0x666060, surface: 'moon',
+        description: 'The second-largest moon of Neptune; dark, heavily cratered, and roughly spherical for a small moon.'
+      },
+      {
+        id: 'triton', name: 'Triton', radiusKm: 1353.4, distanceKm: 354759, orbitalDays: -5.877,
+        rotationHours: 5.877 * 24, tiltDeg: 0, color: 0xd4a898, surface: 'icy',
+        description: 'Neptune’s largest moon — pinkish and icy, with active nitrogen geysers. Uniquely among big moons it orbits backwards, strongly suggesting it was captured from the Kuiper belt.'
+      }
+    ]
   }
 ];
 
