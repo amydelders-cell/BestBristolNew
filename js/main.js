@@ -58,25 +58,17 @@ document.getElementById('reset-view').addEventListener('click', () => sys.resetV
 // --- Jump-to dropdown -------------------------------------------------------
 const jump = document.getElementById('jump');
 const flat = allBodies();
-const groups = {
-  Star: [], 'Terrestrial planet': [], 'Gas giant': [], 'Ice giant': [],
-  'Dwarf planet': [], Moon: []
-};
-for (const b of flat) {
-  const g = groups[b.type] || (groups[b.type] = []);
-  g.push(b);
-}
-for (const [label, list] of Object.entries(groups)) {
-  if (!list.length) continue;
-  const og = document.createElement('optgroup');
-  og.label = label;
-  for (const b of list) {
-    const opt = document.createElement('option');
-    opt.value = b.id;
-    opt.textContent = b.name + (b.parent ? ` (of ${b.parent})` : '');
-    og.appendChild(opt);
-  }
-  jump.appendChild(og);
+// One flat alphabetical list, no groups. Parent planet shown after moon names.
+const items = flat.map(b => ({
+  id: b.id,
+  label: b.name + (b.parent ? ` — moon of ${b.parent}` : ''),
+  sort: b.name.toLowerCase()
+})).sort((a, b) => a.sort.localeCompare(b.sort));
+for (const it of items) {
+  const opt = document.createElement('option');
+  opt.value = it.id;
+  opt.textContent = it.label;
+  jump.appendChild(opt);
 }
 jump.addEventListener('change', () => {
   if (!jump.value) return;
