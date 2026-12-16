@@ -167,68 +167,7 @@ export const PLANETS = [
     surface: 'uranus',
     rings: { innerKm: 38000, outerKm: 51000, color: 0x6c7a85, opacity: 0.35 },
     description:
-      'An ice giant tipped on its side: its rotation axis lies almost in its orbital plane, so each pole spends 42 years in continuous sunlight then 42 in darkness.',
-    moons: [
-      // --- Inner moons (small, orbit among the rings) ---
-      { id: 'cordelia', name: 'Cordelia', radiusKm: 20.1, distanceKm: 49770, orbitalDays: 0.335, rotationHours: 0.335*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'The innermost known moon of Uranus; a shepherd moon of the Epsilon ring.' },
-      { id: 'ophelia', name: 'Ophelia', radiusKm: 21.4, distanceKm: 53790, orbitalDays: 0.376, rotationHours: 0.376*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'Outer shepherd of Uranus’s Epsilon ring.' },
-      { id: 'bianca', name: 'Bianca', radiusKm: 25.7, distanceKm: 59170, orbitalDays: 0.435, rotationHours: 0.435*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'A small dark inner moon discovered by Voyager 2 in 1986.' },
-      { id: 'cressida', name: 'Cressida', radiusKm: 39.8, distanceKm: 61780, orbitalDays: 0.464, rotationHours: 0.464*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'One of the Portia group of inner Uranian moons.' },
-      { id: 'desdemona', name: 'Desdemona', radiusKm: 32.0, distanceKm: 62680, orbitalDays: 0.474, rotationHours: 0.474*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'An inner moon on a potentially unstable orbit that may one day collide with its neighbours.' },
-      { id: 'juliet', name: 'Juliet', radiusKm: 46.8, distanceKm: 64350, orbitalDays: 0.493, rotationHours: 0.493*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'A small dark inner moon with an irregular shape.' },
-      { id: 'portia', name: 'Portia', radiusKm: 67.6, distanceKm: 66090, orbitalDays: 0.513, rotationHours: 0.513*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'The second-largest of Uranus’s inner moons.' },
-      { id: 'rosalind', name: 'Rosalind', radiusKm: 36.0, distanceKm: 69940, orbitalDays: 0.558, rotationHours: 0.558*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'An inner Uranian moon locked in near-resonance with Cordelia.' },
-      { id: 'cupid', name: 'Cupid', radiusKm: 8.9, distanceKm: 74800, orbitalDays: 0.613, rotationHours: 0.613*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'One of the smallest and faintest known moons of Uranus, discovered by Hubble in 2003.' },
-      { id: 'belinda', name: 'Belinda', radiusKm: 40.3, distanceKm: 75260, orbitalDays: 0.624, rotationHours: 0.624*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'A small, dark Portia-group moon.' },
-      { id: 'perdita', name: 'Perdita', radiusKm: 13.0, distanceKm: 76400, orbitalDays: 0.638, rotationHours: 0.638*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'Spotted in Voyager images only decades after flyby; initially "lost" before being confirmed in 1999.' },
-      { id: 'puck', name: 'Puck', radiusKm: 81.0, distanceKm: 86010, orbitalDays: 0.762, rotationHours: 0.762*24, tiltDeg: 0, color: 0x605f5c, surface: 'moon',
-        description: 'The largest of Uranus’s inner moons, Puck is heavily cratered and roughly spherical.' },
-      { id: 'mab', name: 'Mab', radiusKm: 12.4, distanceKm: 97700, orbitalDays: 0.923, rotationHours: 0.923*24, tiltDeg: 0, color: 0x5a5a58, surface: 'moon',
-        description: 'The source of Uranus’s outer μ ring — debris blasted off Mab by micrometeoroid impacts.' },
-
-      // --- The five major (round) moons ---
-      { id: 'miranda', name: 'Miranda', radiusKm: 235.8, distanceKm: 129900, orbitalDays: 1.413, rotationHours: 1.413*24, tiltDeg: 4.23, color: 0xb6b0a4, surface: 'moon',
-        description: 'A small moon with a wildly varied surface — enormous cliffs (Verona Rupes is ~20 km tall) and chevron-shaped coronae suggesting it was shattered and reassembled.' },
-      { id: 'ariel', name: 'Ariel', radiusKm: 578.9, distanceKm: 190900, orbitalDays: 2.520, rotationHours: 2.520*24, tiltDeg: 0, color: 0xc8c4bc, surface: 'moon',
-        description: 'The brightest of Uranus’s moons; its surface shows deep rifts and young, resurfaced terrain.' },
-      { id: 'umbriel', name: 'Umbriel', radiusKm: 584.7, distanceKm: 266000, orbitalDays: 4.144, rotationHours: 4.144*24, tiltDeg: 0, color: 0x5e5a56, surface: 'moon',
-        description: 'The darkest of the major Uranian moons, with a mysterious bright ring (Wunda crater) near its equator.' },
-      { id: 'titania', name: 'Titania', radiusKm: 788.9, distanceKm: 436300, orbitalDays: 8.706, rotationHours: 8.706*24, tiltDeg: 0, color: 0xa89888, surface: 'moon',
-        description: 'The largest moon of Uranus, marked by enormous fault valleys like Messina Chasma.' },
-      { id: 'oberon', name: 'Oberon', radiusKm: 761.4, distanceKm: 583500, orbitalDays: 13.46, rotationHours: 13.46*24, tiltDeg: 0, color: 0x948070, surface: 'moon',
-        description: 'The outermost major moon, heavily cratered, with dark patches on its floor suggesting past cryovolcanism.' },
-
-      // --- Outer irregular moons (captured; most retrograde + highly inclined) ---
-      { id: 'francisco', name: 'Francisco', radiusKm: 11, distanceKm: 4276000, orbitalDays: -266.56, rotationHours: 24, tiltDeg: 0, inclinationDeg: 145, color: 0x4a4038, surface: 'moon',
-        description: 'The innermost outer irregular moon of Uranus, on a retrograde, inclined orbit.' },
-      { id: 'caliban', name: 'Caliban', radiusKm: 36, distanceKm: 7231000, orbitalDays: -579.5, rotationHours: 2.7, tiltDeg: 0, inclinationDeg: 140, color: 0x4a3830, surface: 'moon',
-        description: 'A dark, reddish captured object — one of the first Uranian irregulars discovered (1997).' },
-      { id: 'stephano', name: 'Stephano', radiusKm: 16, distanceKm: 8004000, orbitalDays: -677.4, rotationHours: 24, tiltDeg: 0, inclinationDeg: 144, color: 0x4a3830, surface: 'moon',
-        description: 'A small retrograde irregular moon in the Caliban group.' },
-      { id: 'trinculo', name: 'Trinculo', radiusKm: 9, distanceKm: 8504000, orbitalDays: -749.2, rotationHours: 24, tiltDeg: 0, inclinationDeg: 167, color: 0x4a3830, surface: 'moon',
-        description: 'One of the smallest and faintest of Uranus’s outer moons.' },
-      { id: 'sycorax', name: 'Sycorax', radiusKm: 75, distanceKm: 12179000, orbitalDays: -1288.3, rotationHours: 3.6, tiltDeg: 0, inclinationDeg: 159, color: 0x5a3828, surface: 'moon',
-        description: 'The largest of Uranus’s irregular moons, strongly reddish — possibly a captured Kuiper-belt object.' },
-      { id: 'margaret', name: 'Margaret', radiusKm: 10, distanceKm: 14345000, orbitalDays: 1687.0, rotationHours: 24, tiltDeg: 0, inclinationDeg: 56, color: 0x4a3830, surface: 'moon',
-        description: 'The only known prograde irregular moon of Uranus — all the others go the wrong way round.' },
-      { id: 'prospero', name: 'Prospero', radiusKm: 25, distanceKm: 16256000, orbitalDays: -1978.3, rotationHours: 24, tiltDeg: 0, inclinationDeg: 152, color: 0x4a3830, surface: 'moon',
-        description: 'A distant retrograde moon, one of the outer trio with Setebos and Ferdinand.' },
-      { id: 'setebos', name: 'Setebos', radiusKm: 24, distanceKm: 17418000, orbitalDays: -2225.2, rotationHours: 24, tiltDeg: 0, inclinationDeg: 158, color: 0x4a3830, surface: 'moon',
-        description: 'A dark, distant retrograde moon.' },
-      { id: 'ferdinand', name: 'Ferdinand', radiusKm: 10, distanceKm: 20901000, orbitalDays: -2805.5, rotationHours: 24, tiltDeg: 0, inclinationDeg: 167, color: 0x4a3830, surface: 'moon',
-        description: 'The outermost known moon of Uranus — over 20 million km out, taking almost 8 years to complete one orbit.' }
-    ]
+      'An ice giant tipped on its side: its rotation axis lies almost in its orbital plane, so each pole spends 42 years in continuous sunlight then 42 in darkness.'
   },
   {
     id: 'neptune',
@@ -243,49 +182,7 @@ export const PLANETS = [
     color: 0x3a64d8,
     surface: 'neptune',
     description:
-      'The windiest planet, with supersonic jet streams. Neptune’s rich-blue colour comes from methane in its upper atmosphere absorbing red light.',
-    moons: [
-      // --- Inner regular moons (7) — small, orbit close in among the rings ---
-      { id: 'naiad', name: 'Naiad', radiusKm: 33, distanceKm: 48227, orbitalDays: 0.294, rotationHours: 0.294*24, tiltDeg: 0, color: 0x5a5351, surface: 'moon',
-        description: 'The innermost known moon of Neptune, orbiting faster than Neptune rotates.' },
-      { id: 'thalassa', name: 'Thalassa', radiusKm: 41, distanceKm: 50074, orbitalDays: 0.311, rotationHours: 0.311*24, tiltDeg: 0, color: 0x5a5351, surface: 'moon',
-        description: 'A small, flattened inner moon shaped like a disc.' },
-      { id: 'despina', name: 'Despina', radiusKm: 75, distanceKm: 52526, orbitalDays: 0.335, rotationHours: 0.335*24, tiltDeg: 0, color: 0x605957, surface: 'moon',
-        description: 'A shepherd moon of Neptune’s Le Verrier ring.' },
-      { id: 'galatea', name: 'Galatea', radiusKm: 88, distanceKm: 61953, orbitalDays: 0.429, rotationHours: 0.429*24, tiltDeg: 0, color: 0x605957, surface: 'moon',
-        description: 'A shepherd moon that keeps Neptune’s Adams ring confined, including its unusual bright arcs.' },
-      { id: 'larissa', name: 'Larissa', radiusKm: 97, distanceKm: 73548, orbitalDays: 0.555, rotationHours: 0.555*24, tiltDeg: 0, color: 0x605957, surface: 'moon',
-        description: 'A small irregular inner moon, imaged by Voyager 2 in 1989.' },
-      { id: 'hippocamp', name: 'Hippocamp', radiusKm: 17.4, distanceKm: 105283, orbitalDays: 0.9500, rotationHours: 0.9500*24, tiltDeg: 0, color: 0x5a5351, surface: 'moon',
-        description: 'A tiny moon discovered by Hubble in 2013, thought to be a chip knocked off Proteus by an ancient impact.' },
-      { id: 'proteus', name: 'Proteus', radiusKm: 210, distanceKm: 117647, orbitalDays: 1.122, rotationHours: 1.122*24, tiltDeg: 0, color: 0x666060, surface: 'moon',
-        description: 'The second-largest moon of Neptune; dark, heavily cratered, and roughly spherical for a small moon.' },
-
-      // --- Triton: the odd one, large and orbiting backwards ---
-      { id: 'triton', name: 'Triton', radiusKm: 1353.4, distanceKm: 354759, orbitalDays: -5.877, rotationHours: 5.877*24, tiltDeg: 0, inclinationDeg: 157, color: 0xd4a898, surface: 'icy',
-        description: 'Neptune’s largest moon and the only big moon in the Solar System on a retrograde orbit — strong evidence it was captured from the Kuiper belt. Its icy surface hosts active nitrogen geysers and a tenuous atmosphere.' },
-
-      // --- Nereid: prograde but wildly eccentric (e≈0.75) ---
-      { id: 'nereid', name: 'Nereid', radiusKm: 170, distanceKm: 5513400, orbitalDays: 360.14, rotationHours: 11.52, tiltDeg: 0, inclinationDeg: 7.23, color: 0x9a938a, surface: 'icy',
-        description: 'A small grey moon on one of the most eccentric orbits of any known moon — its distance from Neptune varies from 1.4 million to 9.7 million km.' },
-
-      // --- Outer irregular moons (7) — captured, distant, mostly retrograde ---
-      { id: 'halimede', name: 'Halimede', radiusKm: 31, distanceKm: 16611000, orbitalDays: -1879.33, rotationHours: 24, tiltDeg: 0, inclinationDeg: 112.9, color: 0x463a32, surface: 'moon',
-        description: 'A dark irregular moon, probably a fragment of Nereid.' },
-      { id: 'sao', name: 'Sao', radiusKm: 22, distanceKm: 22619000, orbitalDays: 2914.07, rotationHours: 24, tiltDeg: 0, inclinationDeg: 53.84, color: 0x463a32, surface: 'moon',
-        description: 'A small prograde irregular moon discovered in 2002.' },
-      { id: 'laomedeia', name: 'Laomedeia', radiusKm: 21, distanceKm: 23613000, orbitalDays: 3089.17, rotationHours: 24, tiltDeg: 0, inclinationDeg: 37.48, color: 0x463a32, surface: 'moon',
-        description: 'A small, distant prograde moon in the irregular swarm.' },
-      { id: 'psamathe', name: 'Psamathe', radiusKm: 20, distanceKm: 46695000, orbitalDays: -9074.3, rotationHours: 24, tiltDeg: 0, inclinationDeg: 137, color: 0x463a32, surface: 'moon',
-        description: 'One of the most distant and slowest-orbiting moons of Neptune, taking almost 25 years per orbit.' },
-      { id: 'neso', name: 'Neso', radiusKm: 30, distanceKm: 50258000, orbitalDays: -9880.63, rotationHours: 24, tiltDeg: 0, inclinationDeg: 136.4, color: 0x463a32, surface: 'moon',
-        description: 'For a long time the most distant known moon of any planet, orbiting Neptune at nearly 50 million km and taking about 27 years to go round once.' },
-      { id: 'n2002n5', name: 'S/2002 N 5', radiusKm: 12, distanceKm: 46600000, orbitalDays: -9004, rotationHours: 24, tiltDeg: 0, inclinationDeg: 133, color: 0x403630, surface: 'moon',
-        description: 'A tiny, faint retrograde moon spotted in 2002 but only confirmed decades later. Still awaiting a formal name.' },
-      { id: 'n2021n1', name: 'S/2021 N 1', radiusKm: 7, distanceKm: 50000000, orbitalDays: -9850, rotationHours: 24, tiltDeg: 0, inclinationDeg: 134, color: 0x403630, surface: 'moon',
-        description: 'One of the faintest moons ever detected around Neptune, confirmed in 2024. Still provisionally designated.' }
-    ]
-  },
+      'The windiest planet, with supersonic jet streams. Neptune’s rich-blue colour comes from methane in its upper atmosphere absorbing red light.'
   }
 ];
 

@@ -27,7 +27,7 @@ try {
 let hidden = false;
 const hide = () => { if (!hidden) { hidden = true; loading.classList.add('gone'); } };
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(hide, 100)));
-setTimeout(hide, 20000);
+setTimeout(hide, 4000);
 window.addEventListener('error', (e) => { showError(e.message || 'Unknown error'); });
 
 // --- AR ---------------------------------------------------------------------

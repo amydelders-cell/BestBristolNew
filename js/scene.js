@@ -204,7 +204,7 @@ export class SolarSystem {
     tiltGroup.rotation.z = THREE.MathUtils.degToRad(data.tiltDeg || 0);
     orbitGroup.add(tiltGroup);
 
-    const body = this._makeBodyMesh(data, radius, false);
+    const body = this._makeBodyMesh(data, radius);
     tiltGroup.add(body);
 
     // Rings (sized as a proportion of the parent radius)
@@ -251,27 +251,21 @@ export class SolarSystem {
             (MOON_RADIUS_RANGE[1] - MOON_RADIUS_RANGE[0]),
           MOON_RADIUS_RANGE[0], MOON_RADIUS_RANGE[1]
         );
-        // Log-compressed moon distance so systems with huge span (Uranus's
-        // Cordelia at 2 planet-radii out → Ferdinand at 800+) all fit on
-        // screen while keeping the real ordering.
-        const parentRadiiOut = m.distanceKm / Math.max(1, data.radiusKm);
-        const moonDistance = radius * (1.5 + Math.log(1 + parentRadiiOut)) + moonRadius * 1.5;
+        // Spread moons out so they don't overlap parent visually
+        const moonDistance = radius * 2.0 + (m.distanceKm / Math.max(1, data.radiusKm)) * radius * 0.18 + moonRadius * 1.5;
 
         // Moons orbit in the parent's equatorial plane → attach to tiltGroup, not body.
-        // Outer irregular moons can additionally be inclined / retrograde.
         const moonGroup = new THREE.Group();
-        if (m.inclinationDeg) moonGroup.rotation.x = THREE.MathUtils.degToRad(m.inclinationDeg);
         tiltGroup.add(moonGroup);
         const moonTilt = new THREE.Group();
         moonTilt.position.set(moonDistance, 0, 0);
         moonTilt.rotation.z = THREE.MathUtils.degToRad(m.tiltDeg || 0);
         moonGroup.add(moonTilt);
-        const moonMesh = this._makeBodyMesh(m, moonRadius, true);
+        const moonMesh = this._makeBodyMesh(m, moonRadius);
         moonTilt.add(moonMesh);
 
         // Subtle orbit ring around parent
         const moonOrbit = this._makeOrbitLine(moonDistance, 0, 0x6688aa, 0.25);
-        if (m.inclinationDeg) moonOrbit.rotation.x = THREE.MathUtils.degToRad(m.inclinationDeg);
         tiltGroup.add(moonOrbit);
         this.orbitLines.push(moonOrbit);
 
@@ -332,18 +326,10 @@ export class SolarSystem {
     this._addLabel(data.id, data.name, data.type === 'Dwarf planet' ? 'dwarf' : 'planet');
   }
 
-  _makeBodyMesh(data, radius, isMoon) {
-    // Skip procedural textures for moons entirely — even the biggest moons
-    // only render as a small sphere on most frames, and the per-body
-    // crater-bake was tanking iPad Safari with 60+ moons in the scene.
-    // Planets, dwarfs and the Sun keep their textured surfaces.
-    const cheap = !!isMoon;
-    const segments = cheap ? 20 : 64;
-    const geo = new THREE.SphereGeometry(radius, segments, segments);
+  _makeBodyMesh(data, radius) {
+    const geo = new THREE.SphereGeometry(radius, 64, 64);
     let mat;
-    if (cheap) {
-      mat = new THREE.MeshStandardMaterial({ color: data.color || 0x888888, roughness: 0.95, metalness: 0.0 });
-    } else if (data.surface) {
+    if (data.surface) {
       mat = new THREE.MeshStandardMaterial({
         map: buildSurfaceTexture(data),
         roughness: data.surface === 'icy' || data.surface === 'moon' ? 0.92 : 0.85,
