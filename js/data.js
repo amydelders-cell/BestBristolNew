@@ -517,6 +517,21 @@ export const DWARF_PLANETS = [
         description: 'The relatively large moon of Salacia, making the pair one of the more binary-like dwarf systems.'
       }
     ]
+  },
+  {
+    id: 'farfarout',
+    name: 'FarFarOut (2018 AG37)',
+    type: 'Distant TNO',
+    radiusKm: 200,
+    distanceAU: 400,
+    eccentricity: 0.66,
+    orbitalDays: 2738750, // ~7,500 years
+    rotationHours: 24,    // unknown, placeholder
+    tiltDeg: 0,
+    color: 0x6b3a2e,      // typical dark reddish TNO colouring
+    surface: 'icy',
+    description:
+      'Nicknamed "FarFarOut", the provisional 2018 AG37 was, at the time of its 2021 announcement, the most distant object ever observed in the Solar System — about 132 AU from the Sun when found. Its estimated semi-major axis is around 400 AU with a very elongated orbit (perihelion ~27 AU, aphelion ~700 AU), taking roughly 7,500 years to go round. At ~400 km across it is too small to be a dwarf planet candidate.'
   }
 ];
 
