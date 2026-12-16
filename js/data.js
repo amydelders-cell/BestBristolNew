@@ -532,6 +532,22 @@ export const DWARF_PLANETS = [
     surface: 'icy',
     description:
       'Nicknamed "FarFarOut", the provisional 2018 AG37 was, at the time of its 2021 announcement, the most distant object ever observed in the Solar System — about 132 AU from the Sun when found. Its estimated semi-major axis is around 400 AU with a very elongated orbit (perihelion ~27 AU, aphelion ~700 AU), taking roughly 7,500 years to go round. At ~400 km across it is too small to be a dwarf planet candidate.'
+  },
+  {
+    id: 'planet9',
+    name: 'Planet Nine',
+    type: 'Hypothetical planet',
+    radiusKm: 15900, // ~2.5 Earth radii if it's a mini-Neptune of ~5-7 Earth masses
+    distanceAU: 400,
+    eccentricity: 0.3,
+    inclinationDeg: 17,
+    orbitalDays: 4565625, // ~12,500 years
+    rotationHours: 16,    // unknown, placeholder
+    tiltDeg: 0,
+    color: 0x3f5a8a,      // dim Neptune-like blue-grey
+    surface: 'neptune',   // reuse the ice-giant banded shader
+    description:
+      'HYPOTHETICAL — not observed. Proposed by Batygin and Brown in 2016 to explain the strange clustering of several extreme trans-Neptunian objects (including Sedna) whose orbits all point the same way. If it exists, it is likely 5–10 Earth masses, orbits at roughly 400 AU on a tilted elliptical path, and takes about 12,500 years to complete one circuit. Multiple surveys are searching for it; nothing confirmed yet.'
   }
 ];
 

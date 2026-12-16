@@ -215,13 +215,19 @@ export class SolarSystem {
       tiltGroup.add(ringMesh);
     }
 
-    // Orbit line (ellipse with sun at focus)
-    const orbitLine = this._makeOrbitLine(distance, data.eccentricity || 0);
-    this.root.add(orbitLine);
-    // Give each orbit a random longitude-of-perihelion so highly elliptical
-    // ones don't all align along the +X axis.
+    // Orbit plane orientation: longitude-of-perihelion (random per body)
+    // around Y, plus optional inclination (tilt relative to the ecliptic)
+    // around X. Applying them to orbitGroup makes the orbit line and the
+    // body's position math both inherit the tilt automatically.
     const perihelionRot = Math.random() * Math.PI * 2;
-    orbitLine.rotation.y = perihelionRot;
+    const inclination = THREE.MathUtils.degToRad(data.inclinationDeg || 0);
+    orbitGroup.rotation.y = perihelionRot;
+    orbitGroup.rotation.x = inclination;
+
+    // Orbit line (ellipse with sun at focus) — child of orbitGroup so it
+    // inherits the plane orientation.
+    const orbitLine = this._makeOrbitLine(distance, data.eccentricity || 0);
+    orbitGroup.add(orbitLine);
     this.orbitLines.push(orbitLine);
 
     const entry = {
@@ -233,7 +239,8 @@ export class SolarSystem {
       distance,                 // semi-major axis in scene units
       radius,
       eccentricity: data.eccentricity || 0,
-      perihelionRot,            // orientation of the orbit's major axis
+      perihelionRot,            // kept for reference (used when rebuilding)
+      inclination,
       angle: Math.random() * Math.PI * 2, // true anomaly
       moons: []
     };
@@ -384,20 +391,16 @@ export class SolarSystem {
     return new THREE.Line(geo, mat);
   }
 
-  // Place the body on its ellipse (with sun at focus) using the true anomaly
-  // held in entry.angle. Applies the random longitude-of-perihelion offset.
+  // Place the body on its ellipse (sun at focus) using the true anomaly
+  // held in entry.angle. The perihelion orientation and inclination are
+  // applied by the parent orbitGroup, so the local-frame position is a
+  // plain (x, 0, z) in the orbit plane.
   _updateOrbitPosition(entry) {
     const a = entry.distance;
     const e = entry.eccentricity || 0;
     const nu = entry.angle;
     const r = a * (1 - e * e) / (1 + e * Math.cos(nu));
-    // Local-frame position (perihelion on +X)
-    const x = r * Math.cos(nu);
-    const z = r * Math.sin(nu);
-    // Rotate into world by the orbit's longitude-of-perihelion
-    const rot = entry.perihelionRot || 0;
-    const cos = Math.cos(rot), sin = Math.sin(rot);
-    entry.tiltGroup.position.set(x * cos - z * sin, 0, x * sin + z * cos);
+    entry.tiltGroup.position.set(r * Math.cos(nu), 0, r * Math.sin(nu));
   }
 
   // ---- Labels --------------------------------------------------------------
@@ -548,14 +551,15 @@ export class SolarSystem {
       const newD = v ? this._realDistanceMap(entry.data.distanceAU) : this._distanceMap(entry.data.distanceAU);
       entry.object3D.scale.setScalar(newR / entry.radius);
       entry.distance = newD;
-      // Rebuild orbit line with new semi-major axis, keep perihelion rotation
-      this.root.remove(entry.orbitLine);
+      // Rebuild orbit line with new semi-major axis. It lives on the
+      // orbitGroup (which already carries the perihelion + inclination
+      // rotation), so no rotation needs to be re-applied here.
+      entry.orbitGroup.remove(entry.orbitLine);
       const idx = this.orbitLines.indexOf(entry.orbitLine);
       if (idx >= 0) this.orbitLines.splice(idx, 1);
       const newLine = this._makeOrbitLine(newD, entry.data.eccentricity || 0);
-      newLine.rotation.y = entry.perihelionRot || 0;
       newLine.visible = this.showOrbits;
-      this.root.add(newLine);
+      entry.orbitGroup.add(newLine);
       this.orbitLines.push(newLine);
       entry.orbitLine = newLine;
       // Re-place body on the resized ellipse
