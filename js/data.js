@@ -167,7 +167,34 @@ export const PLANETS = [
     surface: 'uranus',
     rings: { innerKm: 38000, outerKm: 51000, color: 0x6c7a85, opacity: 0.35 },
     description:
-      'An ice giant tipped on its side: its rotation axis lies almost in its orbital plane, so each pole spends 42 years in continuous sunlight then 42 in darkness.'
+      'An ice giant tipped on its side: its rotation axis lies almost in its orbital plane, so each pole spends 42 years in continuous sunlight then 42 in darkness.',
+    moons: [
+      {
+        id: 'miranda', name: 'Miranda', radiusKm: 235.8, distanceKm: 129900, orbitalDays: 1.413,
+        rotationHours: 1.413 * 24, tiltDeg: 4.23, color: 0xb6b0a4, surface: 'moon',
+        description: 'A small moon with a wildly varied surface — enormous cliffs (Verona Rupes is ~20 km tall) and chevron-shaped coronae suggesting it was shattered and reassembled.'
+      },
+      {
+        id: 'ariel', name: 'Ariel', radiusKm: 578.9, distanceKm: 190900, orbitalDays: 2.520,
+        rotationHours: 2.520 * 24, tiltDeg: 0, color: 0xc8c4bc, surface: 'moon',
+        description: 'The brightest of Uranus’s moons; its surface shows deep rifts and young, resurfaced terrain.'
+      },
+      {
+        id: 'umbriel', name: 'Umbriel', radiusKm: 584.7, distanceKm: 266000, orbitalDays: 4.144,
+        rotationHours: 4.144 * 24, tiltDeg: 0, color: 0x5e5a56, surface: 'moon',
+        description: 'The darkest of the major Uranian moons, with a mysterious bright ring (Wunda crater) near its equator.'
+      },
+      {
+        id: 'titania', name: 'Titania', radiusKm: 788.9, distanceKm: 436300, orbitalDays: 8.706,
+        rotationHours: 8.706 * 24, tiltDeg: 0, color: 0xa89888, surface: 'moon',
+        description: 'The largest moon of Uranus, marked by enormous fault valleys like Messina Chasma.'
+      },
+      {
+        id: 'oberon', name: 'Oberon', radiusKm: 761.4, distanceKm: 583500, orbitalDays: 13.46,
+        rotationHours: 13.46 * 24, tiltDeg: 0, color: 0x948070, surface: 'moon',
+        description: 'The outermost major moon, heavily cratered, with dark patches on its floor suggesting past cryovolcanism.'
+      }
+    ]
   },
   {
     id: 'neptune',
