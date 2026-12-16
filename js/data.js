@@ -243,7 +243,49 @@ export const PLANETS = [
     color: 0x3a64d8,
     surface: 'neptune',
     description:
-      'The windiest planet, with supersonic jet streams. Neptune’s rich-blue colour comes from methane in its upper atmosphere absorbing red light.'
+      'The windiest planet, with supersonic jet streams. Neptune’s rich-blue colour comes from methane in its upper atmosphere absorbing red light.',
+    moons: [
+      // --- Inner regular moons (7) — small, orbit close in among the rings ---
+      { id: 'naiad', name: 'Naiad', radiusKm: 33, distanceKm: 48227, orbitalDays: 0.294, rotationHours: 0.294*24, tiltDeg: 0, color: 0x5a5351, surface: 'moon',
+        description: 'The innermost known moon of Neptune, orbiting faster than Neptune rotates.' },
+      { id: 'thalassa', name: 'Thalassa', radiusKm: 41, distanceKm: 50074, orbitalDays: 0.311, rotationHours: 0.311*24, tiltDeg: 0, color: 0x5a5351, surface: 'moon',
+        description: 'A small, flattened inner moon shaped like a disc.' },
+      { id: 'despina', name: 'Despina', radiusKm: 75, distanceKm: 52526, orbitalDays: 0.335, rotationHours: 0.335*24, tiltDeg: 0, color: 0x605957, surface: 'moon',
+        description: 'A shepherd moon of Neptune’s Le Verrier ring.' },
+      { id: 'galatea', name: 'Galatea', radiusKm: 88, distanceKm: 61953, orbitalDays: 0.429, rotationHours: 0.429*24, tiltDeg: 0, color: 0x605957, surface: 'moon',
+        description: 'A shepherd moon that keeps Neptune’s Adams ring confined, including its unusual bright arcs.' },
+      { id: 'larissa', name: 'Larissa', radiusKm: 97, distanceKm: 73548, orbitalDays: 0.555, rotationHours: 0.555*24, tiltDeg: 0, color: 0x605957, surface: 'moon',
+        description: 'A small irregular inner moon, imaged by Voyager 2 in 1989.' },
+      { id: 'hippocamp', name: 'Hippocamp', radiusKm: 17.4, distanceKm: 105283, orbitalDays: 0.9500, rotationHours: 0.9500*24, tiltDeg: 0, color: 0x5a5351, surface: 'moon',
+        description: 'A tiny moon discovered by Hubble in 2013, thought to be a chip knocked off Proteus by an ancient impact.' },
+      { id: 'proteus', name: 'Proteus', radiusKm: 210, distanceKm: 117647, orbitalDays: 1.122, rotationHours: 1.122*24, tiltDeg: 0, color: 0x666060, surface: 'moon',
+        description: 'The second-largest moon of Neptune; dark, heavily cratered, and roughly spherical for a small moon.' },
+
+      // --- Triton: the odd one, large and orbiting backwards ---
+      { id: 'triton', name: 'Triton', radiusKm: 1353.4, distanceKm: 354759, orbitalDays: -5.877, rotationHours: 5.877*24, tiltDeg: 0, inclinationDeg: 157, color: 0xd4a898, surface: 'icy',
+        description: 'Neptune’s largest moon and the only big moon in the Solar System on a retrograde orbit — strong evidence it was captured from the Kuiper belt. Its icy surface hosts active nitrogen geysers and a tenuous atmosphere.' },
+
+      // --- Nereid: prograde but wildly eccentric (e≈0.75) ---
+      { id: 'nereid', name: 'Nereid', radiusKm: 170, distanceKm: 5513400, orbitalDays: 360.14, rotationHours: 11.52, tiltDeg: 0, inclinationDeg: 7.23, color: 0x9a938a, surface: 'icy',
+        description: 'A small grey moon on one of the most eccentric orbits of any known moon — its distance from Neptune varies from 1.4 million to 9.7 million km.' },
+
+      // --- Outer irregular moons (7) — captured, distant, mostly retrograde ---
+      { id: 'halimede', name: 'Halimede', radiusKm: 31, distanceKm: 16611000, orbitalDays: -1879.33, rotationHours: 24, tiltDeg: 0, inclinationDeg: 112.9, color: 0x463a32, surface: 'moon',
+        description: 'A dark irregular moon, probably a fragment of Nereid.' },
+      { id: 'sao', name: 'Sao', radiusKm: 22, distanceKm: 22619000, orbitalDays: 2914.07, rotationHours: 24, tiltDeg: 0, inclinationDeg: 53.84, color: 0x463a32, surface: 'moon',
+        description: 'A small prograde irregular moon discovered in 2002.' },
+      { id: 'laomedeia', name: 'Laomedeia', radiusKm: 21, distanceKm: 23613000, orbitalDays: 3089.17, rotationHours: 24, tiltDeg: 0, inclinationDeg: 37.48, color: 0x463a32, surface: 'moon',
+        description: 'A small, distant prograde moon in the irregular swarm.' },
+      { id: 'psamathe', name: 'Psamathe', radiusKm: 20, distanceKm: 46695000, orbitalDays: -9074.3, rotationHours: 24, tiltDeg: 0, inclinationDeg: 137, color: 0x463a32, surface: 'moon',
+        description: 'One of the most distant and slowest-orbiting moons of Neptune, taking almost 25 years per orbit.' },
+      { id: 'neso', name: 'Neso', radiusKm: 30, distanceKm: 50258000, orbitalDays: -9880.63, rotationHours: 24, tiltDeg: 0, inclinationDeg: 136.4, color: 0x463a32, surface: 'moon',
+        description: 'For a long time the most distant known moon of any planet, orbiting Neptune at nearly 50 million km and taking about 27 years to go round once.' },
+      { id: 'n2002n5', name: 'S/2002 N 5', radiusKm: 12, distanceKm: 46600000, orbitalDays: -9004, rotationHours: 24, tiltDeg: 0, inclinationDeg: 133, color: 0x403630, surface: 'moon',
+        description: 'A tiny, faint retrograde moon spotted in 2002 but only confirmed decades later. Still awaiting a formal name.' },
+      { id: 'n2021n1', name: 'S/2021 N 1', radiusKm: 7, distanceKm: 50000000, orbitalDays: -9850, rotationHours: 24, tiltDeg: 0, inclinationDeg: 134, color: 0x403630, surface: 'moon',
+        description: 'One of the faintest moons ever detected around Neptune, confirmed in 2024. Still provisionally designated.' }
+    ]
+  },
   }
 ];
 
