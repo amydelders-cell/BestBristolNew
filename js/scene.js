@@ -251,11 +251,16 @@ export class SolarSystem {
             (MOON_RADIUS_RANGE[1] - MOON_RADIUS_RANGE[0]),
           MOON_RADIUS_RANGE[0], MOON_RADIUS_RANGE[1]
         );
-        // Spread moons out so they don't overlap parent visually
-        const moonDistance = radius * 2.0 + (m.distanceKm / Math.max(1, data.radiusKm)) * radius * 0.18 + moonRadius * 1.5;
+        // Log-compressed moon distance so systems with huge span (Uranus's
+        // Cordelia at 2 planet-radii out → Ferdinand at 800+) all fit on
+        // screen while keeping the real ordering.
+        const parentRadiiOut = m.distanceKm / Math.max(1, data.radiusKm);
+        const moonDistance = radius * (1.5 + Math.log(1 + parentRadiiOut)) + moonRadius * 1.5;
 
         // Moons orbit in the parent's equatorial plane → attach to tiltGroup, not body.
+        // Outer irregular moons can additionally be inclined / retrograde.
         const moonGroup = new THREE.Group();
+        if (m.inclinationDeg) moonGroup.rotation.x = THREE.MathUtils.degToRad(m.inclinationDeg);
         tiltGroup.add(moonGroup);
         const moonTilt = new THREE.Group();
         moonTilt.position.set(moonDistance, 0, 0);
@@ -266,6 +271,7 @@ export class SolarSystem {
 
         // Subtle orbit ring around parent
         const moonOrbit = this._makeOrbitLine(moonDistance, 0, 0x6688aa, 0.25);
+        if (m.inclinationDeg) moonOrbit.rotation.x = THREE.MathUtils.degToRad(m.inclinationDeg);
         tiltGroup.add(moonOrbit);
         this.orbitLines.push(moonOrbit);
 
