@@ -333,9 +333,18 @@ export class SolarSystem {
   }
 
   _makeBodyMesh(data, radius) {
-    const geo = new THREE.SphereGeometry(radius, 64, 64);
+    // Small moons: skip the heavy procedural crater texture (which bakes a
+    // 384×192 canvas with 80-crater loops per pixel) and use a plain colour.
+    // This keeps Uranus/Neptune's dozens of tiny shepherd/irregular moons from
+    // tanking page load and VRAM.
+    const tiny = (data.radiusKm !== undefined && data.radiusKm < 100 &&
+                  (data.surface === 'moon' || data.surface === 'icy'));
+    const segments = tiny ? 20 : 64;
+    const geo = new THREE.SphereGeometry(radius, segments, segments);
     let mat;
-    if (data.surface) {
+    if (tiny) {
+      mat = new THREE.MeshStandardMaterial({ color: data.color || 0x888888, roughness: 0.95, metalness: 0.0 });
+    } else if (data.surface) {
       mat = new THREE.MeshStandardMaterial({
         map: buildSurfaceTexture(data),
         roughness: data.surface === 'icy' || data.surface === 'moon' ? 0.92 : 0.85,
