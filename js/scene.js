@@ -204,7 +204,7 @@ export class SolarSystem {
     tiltGroup.rotation.z = THREE.MathUtils.degToRad(data.tiltDeg || 0);
     orbitGroup.add(tiltGroup);
 
-    const body = this._makeBodyMesh(data, radius);
+    const body = this._makeBodyMesh(data, radius, false);
     tiltGroup.add(body);
 
     // Rings (sized as a proportion of the parent radius)
@@ -266,7 +266,7 @@ export class SolarSystem {
         moonTilt.position.set(moonDistance, 0, 0);
         moonTilt.rotation.z = THREE.MathUtils.degToRad(m.tiltDeg || 0);
         moonGroup.add(moonTilt);
-        const moonMesh = this._makeBodyMesh(m, moonRadius);
+        const moonMesh = this._makeBodyMesh(m, moonRadius, true);
         moonTilt.add(moonMesh);
 
         // Subtle orbit ring around parent
@@ -332,17 +332,16 @@ export class SolarSystem {
     this._addLabel(data.id, data.name, data.type === 'Dwarf planet' ? 'dwarf' : 'planet');
   }
 
-  _makeBodyMesh(data, radius) {
-    // Small moons: skip the heavy procedural crater texture (which bakes a
-    // 384×192 canvas with 80-crater loops per pixel) and use a plain colour.
-    // This keeps Uranus/Neptune's dozens of tiny shepherd/irregular moons from
-    // tanking page load and VRAM.
-    const tiny = (data.radiusKm !== undefined && data.radiusKm < 100 &&
-                  (data.surface === 'moon' || data.surface === 'icy'));
-    const segments = tiny ? 20 : 64;
+  _makeBodyMesh(data, radius, isMoon) {
+    // Skip procedural textures for moons entirely — even the biggest moons
+    // only render as a small sphere on most frames, and the per-body
+    // crater-bake was tanking iPad Safari with 60+ moons in the scene.
+    // Planets, dwarfs and the Sun keep their textured surfaces.
+    const cheap = !!isMoon;
+    const segments = cheap ? 20 : 64;
     const geo = new THREE.SphereGeometry(radius, segments, segments);
     let mat;
-    if (tiny) {
+    if (cheap) {
       mat = new THREE.MeshStandardMaterial({ color: data.color || 0x888888, roughness: 0.95, metalness: 0.0 });
     } else if (data.surface) {
       mat = new THREE.MeshStandardMaterial({
