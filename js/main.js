@@ -38,12 +38,21 @@ sys.setupAR(arButton);
 const speed = document.getElementById('speed');
 const speedReadout = document.getElementById('speed-readout');
 const speedFromSlider = (raw) => {
-  // Slider value is the multiplier in simulated-days-per-real-second.
-  return parseInt(raw, 10);
+  // Exponential ramp: fine control near 0 for the inner planets, and a
+  // top end around a million days/sec so the millennia-long orbits of
+  // Sedna, Planet Nine and FarFarOut are visible within seconds.
+  const t = Math.max(0, Math.min(1, parseInt(raw, 10) / 1000));
+  if (t === 0) return 0;
+  return Math.round(Math.pow(t, 3) * 1_000_000);
+};
+const fmtSpeed = (v) => {
+  if (v >= 1_000_000) return (v / 1_000_000).toFixed(1) + 'M×';
+  if (v >= 1_000) return (v / 1_000).toFixed(v >= 10_000 ? 0 : 1) + 'k×';
+  return v + '×';
 };
 const updateSpeedReadout = () => {
   const v = speedFromSlider(parseInt(speed.value, 10));
-  speedReadout.textContent = v + '×';
+  speedReadout.textContent = fmtSpeed(v);
   sys.setTimeScale(v);
 };
 speed.addEventListener('input', updateSpeedReadout);
