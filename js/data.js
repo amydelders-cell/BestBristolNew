@@ -535,6 +535,22 @@ export const DWARF_PLANETS = [
       'A classical Kuiper-belt object discovered in 2000 and named after the Hindu deity of the sky and waters. Varuna spins so quickly (one rotation in about 6¼ hours) that it has been stretched into an elongated shape. Its moderately red surface shows traces of water ice; it is widely considered a probable dwarf planet.'
   },
   {
+    id: 'ed138',
+    name: '2026 ED138',
+    type: 'Dwarf planet',
+    radiusKm: 500,          // diameter estimated 600–1530 km; mid ~1000 km
+    distanceAU: 43.09,
+    eccentricity: 0.139,
+    inclinationDeg: 24,
+    orbitalDays: 103336,    // ~282.9 years (from a^(3/2))
+    rotationHours: 8,       // unknown, placeholder
+    tiltDeg: 0,
+    color: 0xa04030,        // noted as unusually red in the Rubin data
+    surface: 'icy',
+    description:
+      'Announced in October 2026, 2026 ED138 was the first dwarf-planet candidate turned up by the Vera C. Rubin Observatory. It lies about 46 AU from the Sun on a 43-AU, 24°-inclined orbit sitting near the 12:7 resonance with Neptune — similar to Haumea’s. Pre-discovery images reach back more than a decade; it had evaded earlier surveys because it sits far south of the ecliptic, near the crowded Galactic plane. Estimated at 600–1,500 km across, making it one of the brightest known TNOs.'
+  },
+  {
     id: 'farfarout',
     name: 'FarFarOut (2018 AG37)',
     type: 'Distant TNO',
