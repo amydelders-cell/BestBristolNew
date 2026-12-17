@@ -689,6 +689,35 @@ export const DWARF_PLANETS = [
           'A white-dwarf companion of Sirius A, discovered in 1862 from its tug on Sirius A\'s path. About the size of Earth yet nearly as massive as the Sun — a teaspoon of its material would weigh several tonnes. It is the collapsed core of a once-larger star that burned through its fuel billions of years ago.'
       }
     ]
+  },
+  {
+    id: 'proximaCentauri',
+    name: 'Proxima Centauri',
+    type: 'Star',
+    radiusKm: 107280,      // 0.1542 R☉ — a tiny red dwarf
+    distanceAU: 320,       // parked in-scene for viewing; really 4.246 light-years away
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
+    rotationHours: 82.6 * 24, // ~82.6-day rotation
+    tiltDeg: 0,
+    color: 0xff7044,       // deep red-orange (spectral class M5.5Ve, ~3,042 K)
+    description:
+      'The closest star to the Sun, 4.246 light-years away — part of the Alpha Centauri system in the southern constellation Centaurus. Proxima is a red dwarf: tiny (about 1/7 the Sun\'s width), cool (around 3,000 °C vs the Sun\'s 5,500 °C) and so faint you need a telescope to see it, even though it is our nearest stellar neighbour. It flares violently every few hours. Placed next to our Sun here for scale; in reality, if the Sun were a pen nib, Proxima would be nearly 29 km away. In 2016 astronomers discovered a planet orbiting it — Proxima b — shown here as its tiny companion.',
+    moons: [
+      {
+        id: 'proximaB', name: 'Proxima b', type: 'Exoplanet',
+        radiusKm: 7100,            // ~1.1 R⊕ estimate
+        distanceKm: 7265000,       // scene-compressed; real semi-major axis 0.04856 AU
+        orbitalDays: 11.186,
+        rotationHours: 268,        // tidally locked ≈ orbital period
+        tiltDeg: 0,
+        color: 0x7a5a4a,
+        surface: 'rocky',
+        description:
+          'An Earth-mass exoplanet discovered in 2016, orbiting Proxima Centauri once every 11.2 days. It sits in the star\'s "habitable zone" where liquid water could exist — but Proxima\'s frequent flares probably bathe it in deadly radiation. Likely tidally locked, with one face permanently baked by starlight and the other frozen in night. The closest known exoplanet to the Sun, and a prime target for the Breakthrough Starshot mission concept.'
+      }
+    ]
   }
 ];
 
