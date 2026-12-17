@@ -199,8 +199,13 @@ export class SolarSystem {
     // Stars are sized to real km ratios against the Sun so size comparisons
     // (Sirius A larger, Sirius B tiny) read correctly on screen.
     const SUN_RADIUS_KM = 696340;
+    // Cap how big a star can render. Supergiants like Betelgeuse are
+    // hundreds of times the Sun's radius; at true ratio they'd swallow
+    // the whole scene. The cap keeps a clear size comparison while
+    // leaving everything navigable.
+    const STAR_MAX_RENDER_RADIUS = 48;
     const radius = (data.type === 'Star')
-      ? (data.radiusKm / SUN_RADIUS_KM) * SUN_RENDER_RADIUS
+      ? Math.min((data.radiusKm / SUN_RADIUS_KM) * SUN_RENDER_RADIUS, STAR_MAX_RENDER_RADIUS)
       : this._radiusMap(data.radiusKm);
 
     // Tilt group holds the axial tilt + offset from sun. Its position is

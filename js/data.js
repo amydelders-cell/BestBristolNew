@@ -691,6 +691,21 @@ export const DWARF_PLANETS = [
     ]
   },
   {
+    id: 'betelgeuse',
+    name: 'Betelgeuse',
+    type: 'Star',
+    radiusKm: 531803760,   // ~764 R☉ — a red supergiant (actual size varies as it pulsates)
+    distanceAU: 1500,      // parked in-scene; really ~642 light-years away
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
+    rotationHours: 36 * 365.25 * 24, // ~36 Earth years to rotate once
+    tiltDeg: 0,
+    color: 0xff6633,       // deep orange-red (spectral class M1–M2 Ia-ab, ~3,600 K)
+    description:
+      'The reddish shoulder of Orion and one of the largest stars visible to the naked eye. Betelgeuse is a red supergiant: around 764× the Sun\'s radius — if you put it where the Sun is, it would swallow Mercury, Venus, Earth, Mars and reach out beyond Jupiter. It pulsates and changes brightness on timescales of months to years; in 2019–2020 it dimmed so dramatically ("the Great Dimming") that astronomers thought it might explode. It will eventually go supernova — possibly tomorrow, possibly in 100,000 years — and when it does, it will briefly outshine the full Moon in our sky. Its true size is capped in this view so you can navigate; a scale box in the description keeps the real ratio.'
+  },
+  {
     id: 'proximaCentauri',
     name: 'Proxima Centauri',
     type: 'Star',
