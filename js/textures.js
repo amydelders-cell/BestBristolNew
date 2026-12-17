@@ -165,6 +165,11 @@ const PALETTES = {
   icy: {
     base: [[0, 0x6e6e74], [0.4, 0xa8a9ad], [0.7, 0xcdced0], [1, 0xeaeaea]]
   },
+  enceladus: {
+    base: [[0, 0xdfe6ec], [0.4, 0xeef2f5], [0.7, 0xf6f8fa], [1, 0xffffff]],
+    crack: 0x6a7d8c,
+    tigerStripe: 0x3a5468
+  },
   sun: {} // shader, no texture
 };
 
@@ -205,6 +210,131 @@ function generateRocky(seed, palette = PALETTES.rocky) {
         lerp(c[2], cc[2], craterShade)
       ];
     }
+    return c;
+  });
+  return toTexture(cv);
+}
+
+function generateEnceladus(seed) {
+  const cv = makeCanvas(512, 256);
+  const noise = makeValueNoise(seed);
+  const sn = sphereNoise(noise);
+  const rand = mulberry32(seed + 31);
+  const p = PALETTES.enceladus;
+
+  // A scatter of long, thin fractures across the whole globe.
+  const fractures = [];
+  for (let i = 0; i < 28; i++) {
+    fractures.push({
+      lon: rand() * Math.PI * 2,
+      lat: (rand() - 0.5) * Math.PI * 0.9,
+      angle: rand() * Math.PI,
+      length: 0.25 + rand() * 0.9,
+      width: 0.004 + rand() * 0.012,
+      strength: 0.25 + rand() * 0.4
+    });
+  }
+
+  // Four roughly parallel south-pole "tiger stripes".
+  const stripeAngle = 0.9;
+  const stripes = [];
+  for (let i = 0; i < 4; i++) {
+    stripes.push({
+      lon: (i * 0.6) - 0.9 + rand() * 0.1,
+      lat: -1.15 + i * 0.07,
+      angle: stripeAngle + (rand() - 0.5) * 0.15,
+      length: 0.6 + rand() * 0.2,
+      width: 0.022
+    });
+  }
+
+  // A sparse set of soft, old craters on the northern half.
+  const craters = [];
+  for (let i = 0; i < 40; i++) {
+    craters.push({
+      lon: rand() * Math.PI * 2,
+      lat: 0.1 + rand() * 1.2,  // mostly northern
+      r: 0.01 + Math.pow(rand(), 3) * 0.05
+    });
+  }
+
+  function lineShade(lon, lat, f) {
+    // distance from point (lon,lat) to a geodesic-ish segment centred on (f.lon,f.lat)
+    // oriented at angle f.angle with half-length f.length.
+    const dlon = ((lon - f.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const dlat = lat - f.lat;
+    const ca = Math.cos(f.angle), sa = Math.sin(f.angle);
+    const along = dlon * ca + dlat * sa;
+    const across = -dlon * sa + dlat * ca;
+    if (Math.abs(along) > f.length) return 0;
+    const d = Math.abs(across);
+    if (d > f.width) return 0;
+    return 1 - d / f.width;
+  }
+
+  paint(cv, (u, v, lon, lat) => {
+    // Wrinkled white base
+    const n1 = sn(lon, lat, 6);
+    const n2 = sn(lon * 2.5 + 5, lat * 2.5 + 9, 7) * 0.4;
+    const n = Math.max(0, Math.min(1, 0.55 + (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.4));
+    let c = ramp(p.base, n);
+
+    // Tint faint blue in low-noise crevice regions
+    const crackNoise = sn(lon * 5 + 3, lat * 5 + 1, 3);
+    if (crackNoise < 0.35) {
+      const k = (0.35 - crackNoise) / 0.35 * 0.35;
+      const tint = hex(p.crack);
+      c = [lerp(c[0], tint[0], k), lerp(c[1], tint[1], k), lerp(c[2], tint[2], k)];
+    }
+
+    // General fractures
+    let fractureShade = 0;
+    for (const f of fractures) {
+      const s = lineShade(lon, lat, f);
+      if (s > fractureShade) fractureShade = s * f.strength;
+    }
+    if (fractureShade > 0) {
+      const cc = hex(p.crack);
+      c = [
+        lerp(c[0], cc[0], fractureShade),
+        lerp(c[1], cc[1], fractureShade),
+        lerp(c[2], cc[2], fractureShade)
+      ];
+    }
+
+    // Tiger stripes near the south pole
+    if (lat < -0.5) {
+      let stripeShade = 0;
+      for (const s of stripes) {
+        const sh = lineShade(lon, lat, s);
+        if (sh > stripeShade) stripeShade = sh;
+      }
+      if (stripeShade > 0) {
+        const tc = hex(p.tigerStripe);
+        const k = stripeShade * 0.75;
+        c = [lerp(c[0], tc[0], k), lerp(c[1], tc[1], k), lerp(c[2], tc[2], k)];
+      }
+    }
+
+    // Soft craters on the northern hemisphere
+    let craterShade = 0;
+    for (const cr of craters) {
+      const dlon = Math.abs(((lon - cr.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const d = Math.sqrt(dlon * dlon + (lat - cr.lat) * (lat - cr.lat));
+      if (d < cr.r) {
+        const k = 1 - d / cr.r;
+        craterShade = Math.max(craterShade, k * 0.22);
+      }
+    }
+    if (craterShade > 0) {
+      const cc = hex(p.crack);
+      c = [
+        lerp(c[0], cc[0], craterShade),
+        lerp(c[1], cc[1], craterShade),
+        lerp(c[2], cc[2], craterShade)
+      ];
+    }
+
     return c;
   });
   return toTexture(cv);
@@ -393,6 +523,7 @@ export function buildSurfaceTexture(body) {
       case 'neptune':
         return generateBanded(s, PALETTES.neptune, { bandFreq: 1.2, spot: { lon: Math.PI * 0.7, lat: -0.5 } });
       case 'pluto': return generatePluto(s);
+      case 'enceladus': return generateEnceladus(s);
       default: return generateRocky(s);
     }
   });

@@ -182,7 +182,7 @@ export const PLANETS = [
       },
       {
         id: 'enceladus', name: 'Enceladus', radiusKm: 252.1, distanceKm: 237948, orbitalDays: 1.370,
-        rotationHours: 1.370 * 24, tiltDeg: 0, color: 0xf4f0ec, surface: 'moon',
+        rotationHours: 1.370 * 24, tiltDeg: 0, color: 0xffffff, surface: 'enceladus',
         description: 'A brilliantly white ice moon venting water geysers from its south pole — a global subsurface ocean makes it another prime target in the search for life.'
       },
       {
