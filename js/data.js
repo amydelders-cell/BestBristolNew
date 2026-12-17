@@ -301,6 +301,22 @@ export const DWARF_PLANETS = [
       'The largest object in the asteroid belt and the only dwarf planet in the inner Solar System. Ceres has bright salt deposits in Occator crater and a tenuous water-vapour exosphere.'
   },
   {
+    id: 'vesta',
+    name: '4 Vesta',
+    type: 'Asteroid',
+    radiusKm: 262.7,
+    distanceAU: 2.362,
+    eccentricity: 0.0887,
+    inclinationDeg: 7.14,
+    orbitalDays: 1325.75,
+    rotationHours: 5.342,
+    tiltDeg: 29,
+    color: 0xb5a98a,       // bright basaltic / pale grey-tan
+    surface: 'rocky',
+    description:
+      'The second-most massive object in the asteroid belt and often called a protoplanet — a leftover building block of the inner planets that never quite finished forming. About 525 km across with a distinctly non-spherical shape (the giant Rheasilvia impact basin at its south pole punched out a mountain more than twice the height of Everest). Visited by NASA\'s Dawn mission in 2011–2012. Dawn showed it has an iron core, a basaltic crust, and is the source of a whole family of meteorites that have fallen to Earth.'
+  },
+  {
     id: 'pluto',
     name: 'Pluto',
     type: 'Dwarf planet',
