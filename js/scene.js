@@ -196,7 +196,12 @@ export class SolarSystem {
     this.root.add(orbitGroup);
 
     const distance = this._distanceMap(data.distanceAU);
-    const radius = this._radiusMap(data.radiusKm);
+    // Stars are sized to real km ratios against the Sun so size comparisons
+    // (Sirius A larger, Sirius B tiny) read correctly on screen.
+    const SUN_RADIUS_KM = 696340;
+    const radius = (data.type === 'Star')
+      ? (data.radiusKm / SUN_RADIUS_KM) * SUN_RENDER_RADIUS
+      : this._radiusMap(data.radiusKm);
 
     // Tilt group holds the axial tilt + offset from sun. Its position is
     // updated every frame to trace the body's elliptical orbit (sun at focus).
@@ -251,13 +256,16 @@ export class SolarSystem {
     // Moons
     if (data.moons) {
       for (const m of data.moons) {
-        // Log-based scaling so tiny moons (Phobos, Deimos, Styx…) still
-        // register visually, while the Moon stays the biggest.
-        const moonRadius = THREE.MathUtils.clamp(
-          MOON_RADIUS_RANGE[0] + (Math.log(m.radiusKm + 1) / Math.log(1737)) *
-            (MOON_RADIUS_RANGE[1] - MOON_RADIUS_RANGE[0]),
-          MOON_RADIUS_RANGE[0], MOON_RADIUS_RANGE[1]
-        );
+        // Stars-as-companions (e.g. Sirius B) keep real km ratios against
+        // our Sun. Regular moons use the log-based scaling so tiny ones
+        // (Phobos, Deimos, Styx…) still register visually.
+        const moonRadius = (m.type === 'Star')
+          ? (m.radiusKm / SUN_RADIUS_KM) * SUN_RENDER_RADIUS
+          : THREE.MathUtils.clamp(
+              MOON_RADIUS_RANGE[0] + (Math.log(m.radiusKm + 1) / Math.log(1737)) *
+                (MOON_RADIUS_RANGE[1] - MOON_RADIUS_RANGE[0]),
+              MOON_RADIUS_RANGE[0], MOON_RADIUS_RANGE[1]
+            );
         // Spread moons out so they don't overlap parent visually
         const moonDistance = radius * 2.0 + (m.distanceKm / Math.max(1, data.radiusKm)) * radius * 0.18 + moonRadius * 1.5;
 
@@ -336,7 +344,11 @@ export class SolarSystem {
   _makeBodyMesh(data, radius) {
     const geo = new THREE.SphereGeometry(radius, 64, 64);
     let mat;
-    if (data.surface) {
+    if (data.type === 'Star') {
+      // Stars are self-luminous, so an unlit bright material gives the right
+      // "glowing" look without needing their own light sources.
+      mat = new THREE.MeshBasicMaterial({ color: data.color || 0xffffff });
+    } else if (data.surface) {
       mat = new THREE.MeshStandardMaterial({
         map: buildSurfaceTexture(data),
         roughness: data.surface === 'icy' || data.surface === 'moon' ? 0.92 : 0.85,
@@ -347,6 +359,16 @@ export class SolarSystem {
     }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.bodyId = data.id;
+    // Give big stars a soft glow halo (same sprite the Sun uses)
+    if (data.type === 'Star' && radius > 1) {
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this._buildGlowTexture(),
+        color: data.color || 0xffffff,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+      glow.scale.set(radius * 3.5, radius * 3.5, 1);
+      mesh.add(glow);
+    }
     return mesh;
   }
 

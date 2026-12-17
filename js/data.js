@@ -612,6 +612,34 @@ export const DWARF_PLANETS = [
     surface: 'neptune',   // reuse the ice-giant banded shader
     description:
       'HYPOTHETICAL — not observed. Proposed by Batygin and Brown in 2016 to explain the strange clustering of several extreme trans-Neptunian objects (including Sedna) whose orbits all point the same way. If it exists, it is likely 5–10 Earth masses, orbits at roughly 400 AU on a tilted elliptical path, and takes about 12,500 years to complete one circuit. Multiple surveys are searching for it; nothing confirmed yet.'
+  },
+  {
+    id: 'siriusA',
+    name: 'Sirius A',
+    type: 'Star',
+    radiusKm: 1191000,   // 1.711 R☉ — real km, used for scale against our Sun
+    distanceAU: 200,     // placed in-scene for viewing; really 8.6 light-years away
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,    // effectively stationary — not actually in solar orbit
+    rotationHours: 132,  // ~5.5 days
+    tiltDeg: 0,
+    color: 0xcfe0ff,     // blue-white (spectral class A1V, ~9,940 K)
+    description:
+      'The brightest star in Earth\'s night sky, 8.6 light-years away in the constellation Canis Major. Sirius A is a hot blue-white A-type main-sequence star about 1.7× the Sun\'s radius and 2× the Sun\'s mass, shining 25× as bright. Placed in this view next to our Sun so you can see the size difference; its real distance from us is roughly 500,000× further than Pluto.',
+    moons: [
+      {
+        id: 'siriusB', name: 'Sirius B', type: 'Star',
+        radiusKm: 5850,            // 0.0084 R☉ — tiny! about Earth-sized
+        distanceKm: 4800000,       // scene-compressed; real binary separation varies 8–31 AU
+        orbitalDays: 18300,        // 50.1-year binary orbit
+        rotationHours: 24,
+        tiltDeg: 0,
+        color: 0xffffff,
+        description:
+          'A white-dwarf companion of Sirius A, discovered in 1862 from its tug on Sirius A\'s path. About the size of Earth yet nearly as massive as the Sun — a teaspoon of its material would weigh several tonnes. It is the collapsed core of a once-larger star that burned through its fuel billions of years ago.'
+      }
+    ]
   }
 ];
 
@@ -620,11 +648,11 @@ export function allBodies() {
   const list = [SUN];
   for (const p of PLANETS) {
     list.push(p);
-    if (p.moons) list.push(...p.moons.map(m => ({ ...m, parent: p.id, type: 'Moon' })));
+    if (p.moons) list.push(...p.moons.map(m => ({ ...m, parent: p.id, type: m.type || 'Moon' })));
   }
   for (const d of DWARF_PLANETS) {
     list.push(d);
-    if (d.moons) list.push(...d.moons.map(m => ({ ...m, parent: d.id, type: 'Moon' })));
+    if (d.moons) list.push(...d.moons.map(m => ({ ...m, parent: d.id, type: m.type || 'Moon' })));
   }
   return list;
 }
