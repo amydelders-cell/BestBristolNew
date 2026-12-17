@@ -567,6 +567,22 @@ export const DWARF_PLANETS = [
       'Nicknamed "DeeDee" (for Distant Dwarf), 2014 UZ224 was found in Dark Energy Survey data and announced in 2016. A scattered-disc object around 635 km across, it currently sits ~92 AU from the Sun — among the most distant known bodies at the time of discovery — and its elongated orbit will swing it as far as ~180 AU before returning. Considered a probable dwarf planet.'
   },
   {
+    id: 'chaos',
+    name: 'Chaos',
+    type: 'Dwarf planet',
+    radiusKm: 300,
+    distanceAU: 45.68,
+    eccentricity: 0.1013,
+    inclinationDeg: 12.03,
+    orbitalDays: 112785, // ~308.75 years
+    rotationHours: 24,   // unknown, placeholder
+    tiltDeg: 0,
+    color: 0xb3604a,     // moderately red surface typical of classical KBOs
+    surface: 'icy',
+    description:
+      'Formally (19521) Chaos, named after the primordial Greek deity from which the cosmos emerged. A ~600 km reddish classical Kuiper-belt object discovered in 1998 by the Deep Ecliptic Survey, on a mildly eccentric, 12°-inclined orbit at about 46 AU. Considered a probable dwarf planet candidate.'
+  },
+  {
     id: 'farfarout',
     name: 'FarFarOut (2018 AG37)',
     type: 'Distant TNO',
