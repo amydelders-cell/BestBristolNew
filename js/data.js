@@ -614,6 +614,22 @@ export const DWARF_PLANETS = [
       'HYPOTHETICAL — not observed. Proposed by Batygin and Brown in 2016 to explain the strange clustering of several extreme trans-Neptunian objects (including Sedna) whose orbits all point the same way. If it exists, it is likely 5–10 Earth masses, orbits at roughly 400 AU on a tilted elliptical path, and takes about 12,500 years to complete one circuit. Multiple surveys are searching for it; nothing confirmed yet.'
   },
   {
+    id: 'ogle2016blg1928',
+    name: 'OGLE-2016-BLG-1928',
+    type: 'Rogue planet',
+    radiusKm: 2500,       // somewhere between a Moon and a Mars — exact size unknown
+    distanceAU: 650,      // placed on a wild solar orbit for this view; really unbound
+    eccentricity: 0.75,
+    inclinationDeg: 22,
+    orbitalDays: 6027500, // ~16,500 years for this invented solar orbit
+    rotationHours: 20,    // unknown — placeholder
+    tiltDeg: 10,
+    color: 0x2a2a30,      // starless, dark — a world with no sun of its own
+    surface: 'icy',
+    description:
+      'A ROGUE PLANET — it does not actually orbit any star. Detected in 2020 by the OGLE microlensing survey, when its gravity briefly bent the light of a background star for just 42 minutes (the shortest microlensing event ever recorded). That short event means it is tiny: somewhere between the mass of our Moon and Mars, making it the smallest known free-floating planet. Billions of such worlds are thought to drift through our galaxy, flung out of their birth systems. In this view it has been parked on a very wide, tilted solar orbit so you can find it — in reality it is wandering alone through interstellar space.'
+  },
+  {
     id: 'siriusA',
     name: 'Sirius A',
     type: 'Star',
