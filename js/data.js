@@ -551,6 +551,22 @@ export const DWARF_PLANETS = [
       'Announced in October 2026, 2026 ED138 was the first dwarf-planet candidate turned up by the Vera C. Rubin Observatory. It lies about 46 AU from the Sun on a 43-AU, 24°-inclined orbit sitting near the 12:7 resonance with Neptune — similar to Haumea’s. Pre-discovery images reach back more than a decade; it had evaded earlier surveys because it sits far south of the ecliptic, near the crowded Galactic plane. Estimated at 600–1,500 km across, making it one of the brightest known TNOs.'
   },
   {
+    id: 'uz224',
+    name: '2014 UZ224 (DeeDee)',
+    type: 'Dwarf planet',
+    radiusKm: 318,
+    distanceAU: 109,
+    eccentricity: 0.65,
+    inclinationDeg: 26.8,
+    orbitalDays: 414890, // ~1,136 years
+    rotationHours: 24,   // unknown, placeholder
+    tiltDeg: 0,
+    color: 0x8a5d4e,
+    surface: 'icy',
+    description:
+      'Nicknamed "DeeDee" (for Distant Dwarf), 2014 UZ224 was found in Dark Energy Survey data and announced in 2016. A scattered-disc object around 635 km across, it currently sits ~92 AU from the Sun — among the most distant known bodies at the time of discovery — and its elongated orbit will swing it as far as ~180 AU before returning. Considered a probable dwarf planet.'
+  },
+  {
     id: 'farfarout',
     name: 'FarFarOut (2018 AG37)',
     type: 'Distant TNO',
