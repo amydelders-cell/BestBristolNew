@@ -519,6 +519,22 @@ export const DWARF_PLANETS = [
     ]
   },
   {
+    id: 'varuna',
+    name: 'Varuna',
+    type: 'Dwarf planet',
+    radiusKm: 334,
+    distanceAU: 42.72,
+    eccentricity: 0.0556,
+    inclinationDeg: 17.2,
+    orbitalDays: 102018, // ~279.3 years
+    rotationHours: 6.34, // very fast — elongates the body
+    tiltDeg: 0,
+    color: 0xa05f3a, // moderately red surface
+    surface: 'icy',
+    description:
+      'A classical Kuiper-belt object discovered in 2000 and named after the Hindu deity of the sky and waters. Varuna spins so quickly (one rotation in about 6¼ hours) that it has been stretched into an elongated shape. Its moderately red surface shows traces of water ice; it is widely considered a probable dwarf planet.'
+  },
+  {
     id: 'farfarout',
     name: 'FarFarOut (2018 AG37)',
     type: 'Distant TNO',
