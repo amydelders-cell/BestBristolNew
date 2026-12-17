@@ -342,7 +342,6 @@ export class SolarSystem {
   }
 
   _makeBodyMesh(data, radius) {
-    const geo = new THREE.SphereGeometry(radius, 64, 64);
     let mat;
     if (data.type === 'Star') {
       // Stars are self-luminous, so an unlit bright material gives the right
@@ -357,7 +356,27 @@ export class SolarSystem {
     } else {
       mat = new THREE.MeshStandardMaterial({ color: data.color || 0x888888, roughness: 0.9 });
     }
-    const mesh = new THREE.Mesh(geo, mat);
+
+    // Special "snowman" contact-binary geometry (Arrokoth). Two flattened
+    // spheres joined along one axis to match the real shape.
+    let mesh;
+    if (data.shape === 'snowman') {
+      const group = new THREE.Group();
+      const bigR = radius * 1.05;
+      const smallR = radius * 0.72;
+      const big = new THREE.Mesh(new THREE.SphereGeometry(bigR, 48, 48), mat);
+      big.scale.set(1.0, 0.55, 1.0);          // flattened (Arrokoth is a "pancake")
+      big.position.set(-bigR * 0.55, 0, 0);
+      const small = new THREE.Mesh(new THREE.SphereGeometry(smallR, 48, 48), mat);
+      small.scale.set(1.0, 0.75, 1.0);
+      small.position.set(bigR * 0.5, 0, 0);
+      group.add(big);
+      group.add(small);
+      mesh = group;
+    } else {
+      const geo = new THREE.SphereGeometry(radius, 64, 64);
+      mesh = new THREE.Mesh(geo, mat);
+    }
     mesh.userData.bodyId = data.id;
     // Give big stars a soft glow halo (same sprite the Sun uses)
     if (data.type === 'Star' && radius > 1) {

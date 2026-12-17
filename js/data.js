@@ -614,6 +614,23 @@ export const DWARF_PLANETS = [
       'Nicknamed "FarFarOut", the provisional 2018 AG37 was, at the time of its 2021 announcement, the most distant object ever observed in the Solar System — about 132 AU from the Sun when found. Its estimated semi-major axis is around 400 AU with a very elongated orbit (perihelion ~27 AU, aphelion ~700 AU), taking roughly 7,500 years to go round. At ~400 km across it is too small to be a dwarf planet candidate.'
   },
   {
+    id: 'arrokoth',
+    name: 'Arrokoth',
+    type: 'Kuiper-belt object',
+    radiusKm: 18,          // ~36 km long end-to-end — nominal "size" for scaling
+    distanceAU: 44.6,
+    eccentricity: 0.042,
+    inclinationDeg: 2.45,
+    orbitalDays: 108700,    // ~298 years
+    rotationHours: 15.92,
+    tiltDeg: 99,            // its rotation axis is tipped right over
+    color: 0xb8542e,
+    surface: 'arrokoth',
+    shape: 'snowman',       // two flattened lobes joined at a neck
+    description:
+      'Formally (486958) Arrokoth. A classical Kuiper-belt object 44.6 AU from the Sun, visited by NASA\'s New Horizons on 1 January 2019 — the most distant object ever explored by a spacecraft. It is a "contact binary": two flattened reddish lobes nicknamed Wenu (big, ~20 km) and Weeyo (small, ~14 km) that gently touched billions of years ago and stuck. Its deep red colour comes from tholins, complex organic molecules built up by cosmic rays hitting frozen methane. Because nothing has disturbed it since the Solar System formed, Arrokoth is a pristine time capsule from 4.5 billion years ago.'
+  },
+  {
     id: 'planet9',
     name: 'Planet Nine',
     type: 'Hypothetical planet',

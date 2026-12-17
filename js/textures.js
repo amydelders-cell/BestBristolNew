@@ -170,6 +170,10 @@ const PALETTES = {
     crack: 0x6a7d8c,
     tigerStripe: 0x3a5468
   },
+  arrokoth: {
+    base: [[0, 0x5a1a10], [0.4, 0x8e331e], [0.7, 0xb8542e], [1, 0xd47a4a]],
+    bright: 0xe8a070
+  },
   sun: {} // shader, no texture
 };
 
@@ -335,6 +339,28 @@ function generateEnceladus(seed) {
       ];
     }
 
+    return c;
+  });
+  return toTexture(cv);
+}
+
+function generateArrokoth(seed) {
+  const cv = makeCanvas(256, 128);
+  const noise = makeValueNoise(seed);
+  const sn = sphereNoise(noise);
+  const p = PALETTES.arrokoth;
+  paint(cv, (u, v, lon, lat) => {
+    const n1 = sn(lon, lat, 3);
+    const n2 = sn(lon * 2.2 + 11, lat * 2.2 + 3, 6) * 0.5;
+    const n = Math.max(0, Math.min(1, n1 * 0.7 + n2));
+    let c = ramp(p.base, n);
+    // A few lighter mottled patches (fresh exposed ice)
+    const spot = sn(lon * 3 + 5, lat * 3 + 2, 4);
+    if (spot > 0.72) {
+      const k = (spot - 0.72) / 0.28 * 0.35;
+      const b = hex(p.bright);
+      c = [lerp(c[0], b[0], k), lerp(c[1], b[1], k), lerp(c[2], b[2], k)];
+    }
     return c;
   });
   return toTexture(cv);
@@ -524,6 +550,7 @@ export function buildSurfaceTexture(body) {
         return generateBanded(s, PALETTES.neptune, { bandFreq: 1.2, spot: { lon: Math.PI * 0.7, lat: -0.5 } });
       case 'pluto': return generatePluto(s);
       case 'enceladus': return generateEnceladus(s);
+      case 'arrokoth': return generateArrokoth(s);
       default: return generateRocky(s);
     }
   });
