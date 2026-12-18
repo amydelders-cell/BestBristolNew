@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218d';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218e';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
   buildRingTexture,
   buildSunTexture,
+  buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261218d';
+} from './textures.js?v=20261218e';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -19,6 +20,16 @@ import {
 
 const SCENE_RADIUS = 80;        // overall extent of the system in scene units (compressed)
 const SUN_RENDER_RADIUS = 3.2;
+const SUN_RADIUS_KM = 696340;
+const BUMP_SCALE = 2.5;
+
+// Stars keep their true size ratio to the Sun up to 10 solar radii. Beyond
+// that the growth is compressed, so supergiants stay enormous but navigable.
+function starRenderRadius(km) {
+  const ratio = km / SUN_RADIUS_KM;
+  const shown = ratio <= 10 ? ratio : 10 * Math.pow(ratio / 10, 0.4);
+  return shown * SUN_RENDER_RADIUS;
+}
 const PLANET_RADIUS_RANGE = [0.18, 1.6];
 const MOON_RADIUS_RANGE = [0.09, 0.45];
 
@@ -67,7 +78,7 @@ export class SolarSystem {
     this.starfield = buildStarfieldTexture();
     this.scene.background = this.starfield;
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.01, 5000);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.01, 30000);
     this.camera.position.set(0, 35, 90);
 
     // Root group lets us reposition / scale the whole system for AR placement.
@@ -76,7 +87,7 @@ export class SolarSystem {
   }
 
   _initLights() {
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.06));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.3));
 
     // Sun acts as a point light. Decay=0 keeps brightness uniform across the
     // huge distance ratios we display, and is invariant to the AR scale change.
@@ -94,7 +105,7 @@ export class SolarSystem {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.02;     // very close-in zoom for tiny dwarfs
-    this.controls.maxDistance = 500;
+    this.controls.maxDistance = 4500;   // far enough out to reach the parked stars
     this.controls.target.set(0, 0, 0);
     this.followTarget = null;             // body the camera is locked onto
   }
@@ -134,7 +145,7 @@ export class SolarSystem {
     // Sun glow halo (sprite)
     const glowMat = new THREE.SpriteMaterial({
       map: this._buildGlowTexture(),
-      color: 0xffd070,
+      color: 0xffb040,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending
@@ -188,9 +199,12 @@ export class SolarSystem {
     cv.width = cv.height = 256;
     const ctx = cv.getContext('2d');
     const grd = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
-    grd.addColorStop(0, 'rgba(255, 220, 140, 0.95)');
-    grd.addColorStop(0.4, 'rgba(255, 170, 60, 0.35)');
-    grd.addColorStop(1, 'rgba(255, 120, 30, 0)');
+    // White, so each star's own colour tints it cleanly.
+    grd.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    grd.addColorStop(0.55, 'rgba(255, 255, 255, 0.7)');
+    grd.addColorStop(0.66, 'rgba(255, 255, 255, 0.3)');
+    grd.addColorStop(0.82, 'rgba(255, 255, 255, 0.08)');
+    grd.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, 256, 256);
     const tex = new THREE.CanvasTexture(cv);
@@ -207,14 +221,8 @@ export class SolarSystem {
       : this._distanceMap(data.distanceAU);
     // Stars are sized to real km ratios against the Sun so size comparisons
     // (Sirius A larger, Sirius B tiny) read correctly on screen.
-    const SUN_RADIUS_KM = 696340;
-    // Cap how big a star can render. Supergiants like Betelgeuse are
-    // hundreds of times the Sun's radius; at true ratio they'd swallow
-    // the whole scene. The cap keeps a clear size comparison while
-    // leaving everything navigable.
-    const STAR_MAX_RENDER_RADIUS = 48;
     const radius = (data.type === 'Star')
-      ? Math.min((data.radiusKm / SUN_RADIUS_KM) * SUN_RENDER_RADIUS, STAR_MAX_RENDER_RADIUS)
+      ? starRenderRadius(data.radiusKm)
       : this._radiusMap(data.radiusKm);
 
     // Tilt group holds the axial tilt + offset from sun. Its position is
@@ -274,14 +282,16 @@ export class SolarSystem {
         // our Sun. Regular moons use the log-based scaling so tiny ones
         // (Phobos, Deimos, Styx…) still register visually.
         const moonRadius = (m.type === 'Star')
-          ? (m.radiusKm / SUN_RADIUS_KM) * SUN_RENDER_RADIUS
+          ? starRenderRadius(m.radiusKm)
           : THREE.MathUtils.clamp(
               MOON_RADIUS_RANGE[0] + (Math.log(m.radiusKm + 1) / Math.log(1737)) *
                 (MOON_RADIUS_RANGE[1] - MOON_RADIUS_RANGE[0]),
               MOON_RADIUS_RANGE[0], MOON_RADIUS_RANGE[1]
             );
         // Spread moons out so they don't overlap parent visually
-        const moonDistance = radius * 2.0 + (m.distanceKm / Math.max(1, data.radiusKm)) * radius * 0.18 + moonRadius * 1.5;
+        const moonDistance = m.orbitRadii !== undefined
+          ? radius * m.orbitRadii
+          : radius * 2.0 + (m.distanceKm / Math.max(1, data.radiusKm)) * radius * 0.18 + moonRadius * 1.5;
 
         // Moons orbit in the parent's equatorial plane → attach to tiltGroup, not body.
         const moonGroup = new THREE.Group();
@@ -360,10 +370,16 @@ export class SolarSystem {
     if (data.type === 'Star') {
       // Stars are self-luminous, so an unlit bright material gives the right
       // "glowing" look without needing their own light sources.
-      mat = new THREE.MeshBasicMaterial({ color: data.color || 0xffffff });
+      mat = new THREE.MeshBasicMaterial({ map: buildStarTexture(), color: data.color || 0xffffff });
     } else if (data.surface) {
+      const map = buildSurfaceTexture(data);
+      const gassy = ['jupiter', 'saturn', 'uranus', 'neptune', 'venusian'].includes(data.surface);
       mat = new THREE.MeshStandardMaterial({
-        map: buildSurfaceTexture(data),
+        map,
+        // Reusing the colour map as a height map gives solid bodies lit
+        // relief (crater shadows, ridges) at no extra bake cost.
+        bumpMap: gassy ? null : map,
+        bumpScale: BUMP_SCALE,
         roughness: data.surface === 'icy' || data.surface === 'moon' ? 0.92 : 0.85,
         metalness: 0.0
       });
@@ -393,13 +409,13 @@ export class SolarSystem {
     }
     mesh.userData.bodyId = data.id;
     // Give big stars a soft glow halo (same sprite the Sun uses)
-    if (data.type === 'Star' && radius > 1) {
+    if (data.type === 'Star') {
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({
         map: this._buildGlowTexture(),
         color: data.color || 0xffffff,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
       }));
-      glow.scale.set(radius * 3.5, radius * 3.5, 1);
+      glow.scale.set(radius * 3.4, radius * 3.4, 1);
       mesh.add(glow);
     }
     return mesh;
@@ -556,6 +572,15 @@ export class SolarSystem {
     // Frame the body so it nearly fills the viewport (~50° angular size).
     // Distance ≈ 2.2 × radius, with a small upward tilt for a 3/4 view.
     const offset = new THREE.Vector3(0, radius * 0.6, radius * 2.2);
+    // Approach sunlit bodies from the Sun's side (swung 35° round) so the
+    // camera arrives over the day side instead of a black night side.
+    const sunPos = new THREE.Vector3();
+    this.root.getWorldPosition(sunPos);
+    const toSun = sunPos.sub(target).setY(0);
+    if (entry.data.type !== 'Star' && toSun.lengthSq() > 1e-6) {
+      toSun.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.6);
+      offset.set(toSun.x * radius * 2.2, radius * 0.6, toSun.z * radius * 2.2);
+    }
     const camTarget = target.clone().add(offset);
     // Disable orbit controls while we tween so user input doesn't fight it.
     this.controls.enabled = false;
@@ -601,7 +626,7 @@ export class SolarSystem {
   setRealSize(v) {
     this.realSize = v;
     for (const [id, entry] of this.bodies) {
-      if (id === 'sun' || entry.isMoon) continue;
+      if (id === 'sun' || entry.isMoon || entry.data.type === 'Star') continue;
       const newR = v ? this._realRadiusMap(entry.data.radiusKm) : this._radiusMap(entry.data.radiusKm);
       const newD = entry.data.sceneDistanceOverride !== undefined
         ? entry.data.sceneDistanceOverride

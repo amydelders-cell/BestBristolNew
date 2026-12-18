@@ -706,7 +706,8 @@ export const DWARF_PLANETS = [
     name: 'Sirius A',
     type: 'Star',
     radiusKm: 1191000,   // 1.711 R☉ — real km, used for scale against our Sun
-    distanceAU: 200,     // placed in-scene for viewing; really 8.6 light-years away
+    distanceAU: 200,     // nominal — really 8.6 light-years away
+    sceneDistanceOverride: 130, // parked just outside the planet orbits
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,    // effectively stationary — not actually in solar orbit
@@ -735,7 +736,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 531803760,   // ~764 R☉ — a red supergiant (actual size varies as it pulsates)
     distanceAU: 1500,      // nominal — really ~642 light-years away
-    sceneDistanceOverride: 320, // hand-placed well beyond every real orbit — and with room for Betelgeuse B to orbit it
+    sceneDistanceOverride: 1400, // the outermost parked star, with room for Betelgeuse B to orbit it
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -743,12 +744,13 @@ export const DWARF_PLANETS = [
     tiltDeg: 0,
     color: 0xff6633,       // deep orange-red (spectral class M1–M2 Ia-ab, ~3,600 K)
     description:
-      'The reddish shoulder of Orion and one of the largest stars visible to the naked eye. Betelgeuse is a red supergiant: around 764× the Sun\'s radius — if you put it where the Sun is, it would swallow Mercury, Venus, Earth, Mars and reach out beyond Jupiter. It pulsates and changes brightness on timescales of months to years; in 2019–2020 it dimmed so dramatically ("the Great Dimming") that astronomers thought it might explode. It will eventually go supernova — possibly tomorrow, possibly in 100,000 years — and when it does, it will briefly outshine the full Moon in our sky. In 2024, direct imaging with Hubble finally revealed a long-suspected companion star ("Betelgeuse B" or "Siwarha") orbiting right inside its outer atmosphere. Its true size is capped in this view so you can navigate.',
+      'The reddish shoulder of Orion and one of the largest stars visible to the naked eye. Betelgeuse is a red supergiant: around 764× the Sun\'s radius — if you put it where the Sun is, it would swallow Mercury, Venus, Earth, Mars and reach out beyond Jupiter. It pulsates and changes brightness on timescales of months to years; in 2019–2020 it dimmed so dramatically ("the Great Dimming") that astronomers thought it might explode. It will eventually go supernova — possibly tomorrow, possibly in 100,000 years — and when it does, it will briefly outshine the full Moon in our sky. In 2024, direct imaging with Hubble finally revealed a long-suspected companion star ("Betelgeuse B" or "Siwarha") orbiting right inside its outer atmosphere. Its size is compressed in this view so you can navigate.',
     moons: [
       {
         id: 'betelgeuseB', name: 'Betelgeuse B', type: 'Star',
         radiusKm: 1600000,         // ~2.3 R☉ — a hot young sub-solar-mass star
         distanceKm: 299000000,     // ~2 AU — the actual orbital separation
+        orbitRadii: 1.25,          // skims just above the supergiant's surface, as in reality
         orbitalDays: 2110,          // ~5.8-year binary orbit (Hubble, 2024)
         rotationHours: 72,
         tiltDeg: 0,
@@ -759,12 +761,54 @@ export const DWARF_PLANETS = [
     ]
   },
   {
+    id: 'rigelA',
+    name: 'Rigel A',
+    type: 'Star',
+    radiusKm: 54800000,    // ~79 R☉ — a blue supergiant
+    distanceAU: 1200,      // nominal — really ~860 light-years away
+    sceneDistanceOverride: 700,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
+    rotationHours: 25 * 24, // estimated
+    tiltDeg: 0,
+    color: 0xaecbff,       // blue-white (spectral class B8 Ia, ~12,000 K)
+    description:
+      'The bright blue-white foot of Orion, about 860 light-years away, and usually the seventh-brightest star in our night sky. Rigel A is a blue supergiant roughly 79× the Sun\'s radius and around 21× its mass, pouring out about 120,000 times the Sun\'s light. It burns its fuel so fast that it is only a few million years old and will end as a supernova. Rigel is really a system of at least four stars: the supergiant, plus a faint group of companions about 2,200 AU away. Its size and its companions\' orbits are compressed in this view.',
+    moons: [
+      {
+        id: 'rigelB', name: 'Rigel B', type: 'Star',
+        radiusKm: 2090000,         // ~3 R☉ (estimate)
+        distanceKm: 329000000000,  // ~2,200 AU from Rigel A
+        orbitRadii: 3.0,
+        orbitalDays: 9000000,      // roughly 25,000 years (very uncertain)
+        rotationHours: 48,
+        tiltDeg: 0,
+        color: 0xc4d8ff,
+        description:
+          'A blue-white companion of Rigel A, about 2,200 AU from the supergiant — over 50 times Pluto\'s distance from the Sun. It is 400 times fainter than Rigel A and sits so close to its glare that it is hard to spot in small telescopes. Rigel B is itself a very tight pair of stars (Ba and Bb) circling each other every 10 days, shown here as one. An orbit around Rigel A would take tens of thousands of years.'
+      },
+      {
+        id: 'rigelC', name: 'Rigel C', type: 'Star',
+        radiusKm: 1740000,         // ~2.5 R☉ (estimate)
+        distanceKm: 329000000000,
+        orbitRadii: 3.6,
+        orbitalDays: 13000000,     // sped up for this view
+        rotationHours: 48,
+        tiltDeg: 0,
+        color: 0xd4e2ff,
+        description:
+          'Another blue-white star in the Rigel system, slightly smaller than Rigel B. In reality Rigel C orbits Rigel B (the two are about 100 AU apart and take roughly 63 years to circle each other), and the pair together drift around Rigel A. Here it is drawn on its own path around Rigel A so you can tell the stars apart.'
+      }
+    ]
+  },
+  {
     id: 'pollux',
     name: 'Pollux',
     type: 'Star',
     radiusKm: 6267060,     // ~9 R☉ — an orange giant (class K0 III)
     distanceAU: 450,       // nominal — really ~34 light-years away
-    sceneDistanceOverride: 180, // parked outside the planet orbits, closer in than Betelgeuse
+    sceneDistanceOverride: 270, // parked outside the planet orbits
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -778,6 +822,7 @@ export const DWARF_PLANETS = [
         id: 'polluxB', name: 'Pollux b (Thestias)', type: 'Exoplanet',
         radiusKm: 78000,            // estimated ~1.1 R_Jup
         distanceKm: 245000000,      // ~1.64 AU
+        orbitRadii: 2.4,
         orbitalDays: 589.6,
         rotationHours: 10,
         tiltDeg: 3,
@@ -793,7 +838,8 @@ export const DWARF_PLANETS = [
     name: 'Proxima Centauri',
     type: 'Star',
     radiusKm: 107280,      // 0.1542 R☉ — a tiny red dwarf
-    distanceAU: 320,       // parked in-scene for viewing; really 4.246 light-years away
+    distanceAU: 320,       // nominal — really 4.246 light-years away
+    sceneDistanceOverride: 165, // parked just outside the planet orbits
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit

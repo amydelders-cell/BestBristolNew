@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261218d';
-import { allBodies, SUN } from './data.js?v=20261218d';
+import { SolarSystem } from './scene.js?v=20261218e';
+import { allBodies, SUN } from './data.js?v=20261218e';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -15,6 +15,7 @@ function showError(msg) {
 let sys;
 try {
   sys = new SolarSystem(canvas);
+  window.solarSystem = sys;
   sys.start();
 } catch (err) {
   console.error(err);
@@ -103,7 +104,7 @@ function showInfo(id) {
   if (data.radiusKm) stats.push(['Radius', `${data.radiusKm.toLocaleString()} km`]);
   if (data.distanceAU) stats.push(['Distance from Sun', `${data.distanceAU.toFixed(2)} AU`]);
   if (data.distanceKm && data.parent) stats.push([`Distance from ${data.parent}`, `${data.distanceKm.toLocaleString()} km`]);
-  if (data.orbitalDays) {
+  if (data.orbitalDays && data.orbitalDays < 1e9) {
     const d = Math.abs(data.orbitalDays);
     stats.push(['Orbital period', d > 365 ? `${(d / 365.25).toFixed(2)} years` : `${d.toFixed(2)} days`]);
   }

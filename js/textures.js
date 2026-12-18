@@ -109,21 +109,102 @@ function toTexture(canvas) {
   return tex;
 }
 
-// Sphere-friendly noise: sample on a sphere so the seam wraps cleanly.
-function sphereNoise(noise) {
-  return function (lon, lat, scale = 4) {
-    const x = Math.cos(lat) * Math.cos(lon);
-    const y = Math.cos(lat) * Math.sin(lon);
-    const z = Math.sin(lat);
-    return noise((x + 1) * scale * 32, (y + 1) * scale * 32 + (z + 1) * scale * 16, 6);
+// Seamless 3D value noise sampled on the unit sphere: no seam, no polar pinch.
+const LAT = 64;
+const lattice = (() => {
+  const rand = mulberry32(90210);
+  const g = new Float32Array(LAT * LAT * LAT);
+  for (let i = 0; i < g.length; i++) g[i] = rand();
+  return g;
+})();
+
+function noise3(x, y, z) {
+  const xf = Math.floor(x), yf = Math.floor(y), zf = Math.floor(z);
+  let tx = x - xf, ty = y - yf, tz = z - zf;
+  tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty); tz = tz * tz * (3 - 2 * tz);
+  const x0 = xf & 63, y0 = yf & 63, z0 = zf & 63;
+  const x1 = (x0 + 1) & 63, y1 = (y0 + 1) & 63, z1 = (z0 + 1) & 63;
+  const a = (z0 * LAT + y0) * LAT, b = (z0 * LAT + y1) * LAT;
+  const c = (z1 * LAT + y0) * LAT, d = (z1 * LAT + y1) * LAT;
+  const g = lattice;
+  const p0 = g[a + x0] + (g[a + x1] - g[a + x0]) * tx;
+  const p1 = g[b + x0] + (g[b + x1] - g[b + x0]) * tx;
+  const p2 = g[c + x0] + (g[c + x1] - g[c + x0]) * tx;
+  const p3 = g[d + x0] + (g[d + x1] - g[d + x0]) * tx;
+  const q0 = p0 + (p1 - p0) * ty, q1 = p2 + (p3 - p2) * ty;
+  return q0 + (q1 - q0) * tz;
+}
+
+function fbm3(x, y, z, octaves) {
+  let amp = 1, sum = 0, norm = 0;
+  for (let o = 0; o < octaves; o++) {
+    sum += amp * noise3(x, y, z);
+    norm += amp;
+    amp *= 0.5;
+    x = x * 2.03 + 11.7; y = y * 2.03 + 5.3; z = z * 2.03 + 23.1;
+  }
+  return sum / norm;
+}
+
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+function mix3(c, t, k) {
+  return [c[0] + (t[0] - c[0]) * k, c[1] + (t[1] - c[1]) * k, c[2] + (t[2] - c[2]) * k];
+}
+function shade(c, f) { return [c[0] * f, c[1] * f, c[2] * f]; }
+
+// Per-body sampler. freq = roughly how many features span the globe;
+// sz stretches the noise along latitude (used for gas-giant streaks).
+function sphereSampler(seed) {
+  const r = mulberry32(seed);
+  const ox = r() * 40, oy = r() * 40, oz = r() * 40;
+  return function (lon, lat, freq, octaves = 5, layer = 0, sz = 1) {
+    const cl = Math.cos(lat);
+    const n = fbm3(
+      cl * Math.cos(lon) * freq + ox + layer * 13.1,
+      cl * Math.sin(lon) * freq + oy + layer * 7.7,
+      Math.sin(lat) * freq * sz + oz + layer * 3.3,
+      octaves
+    );
+    return clamp01((n - 0.5) * 2.1 + 0.5);
   };
+}
+
+function makeCraters(seed, count, maxR, latRange = Math.PI) {
+  const rand = mulberry32(seed + 7);
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    const lon = rand() * Math.PI * 2;
+    const lat = Math.asin((rand() * 2 - 1) * Math.sin(latRange / 2));
+    const r = 0.012 + Math.pow(rand(), 3.5) * maxR;
+    list.push({
+      x: Math.cos(lat) * Math.cos(lon), y: Math.cos(lat) * Math.sin(lon), z: Math.sin(lat),
+      r, cosOuter: Math.cos(r * 1.25)
+    });
+  }
+  return list;
+}
+
+// Returns [floor darkening 0..1, rim brightening 0..1] for a surface point.
+function craterAt(craters, lon, lat) {
+  const cl = Math.cos(lat);
+  const x = cl * Math.cos(lon), y = cl * Math.sin(lon), z = Math.sin(lat);
+  let floor = 0, rim = 0;
+  for (let i = 0; i < craters.length; i++) {
+    const cr = craters[i];
+    const dot = x * cr.x + y * cr.y + z * cr.z;
+    if (dot < cr.cosOuter) continue;
+    const t = Math.acos(Math.min(1, dot)) / cr.r;
+    if (t < 0.82) floor = Math.max(floor, 0.35 + 0.3 * t);
+    else if (t < 1.25) rim = Math.max(rim, 1 - Math.abs(t - 1.0) / 0.25);
+  }
+  return [floor, rim];
 }
 
 // --- Surface generators ------------------------------------------------------
 
 const PALETTES = {
   rocky: {
-    base: [[0, 0x3a2e22], [0.4, 0x6b5640], [0.7, 0x8c7853], [1, 0xb39676]],
+    base: [[0, 0x4c4034], [0.4, 0x7f6c56], [0.7, 0xa38f6e], [1, 0xc9b093]],
     crater: 0x2a2218
   },
   moon: {
@@ -177,43 +258,19 @@ const PALETTES = {
   sun: {} // shader, no texture
 };
 
-function generateRocky(seed, palette = PALETTES.rocky) {
-  const cv = makeCanvas(384, 192);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
-
-  // crater field — a sparse set of impact basins
-  const rand = mulberry32(seed + 7);
-  const craters = [];
-  for (let i = 0; i < 80; i++) {
-    craters.push({
-      lon: rand() * Math.PI * 2,
-      lat: (rand() - 0.5) * Math.PI,
-      r: 0.005 + Math.pow(rand(), 4) * 0.06
-    });
-  }
-
+function generateRocky(seed, palette = PALETTES.rocky, w = 384, opts = {}) {
+  const cv = makeCanvas(w, w / 2);
+  const sn = sphereSampler(seed);
+  const craters = makeCraters(seed, w >= 768 ? 170 : w >= 512 ? 120 : 70, opts.maxCrater || 0.16);
+  const craterCol = hex(palette.crater !== undefined ? palette.crater : 0x303030);
   paint(cv, (u, v, lon, lat) => {
-    const n = sn(lon, lat, 5);
-    let c = ramp(palette.base, n);
-
-    let craterShade = 0;
-    for (const cr of craters) {
-      const dlon = Math.abs(((lon - cr.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-      const d = Math.sqrt(dlon * dlon + (lat - cr.lat) * (lat - cr.lat));
-      if (d < cr.r) {
-        const k = 1 - d / cr.r;
-        craterShade = Math.max(craterShade, k * 0.6);
-      }
-    }
-    if (craterShade > 0 && palette.crater !== undefined) {
-      const cc = hex(palette.crater);
-      c = [
-        lerp(c[0], cc[0], craterShade),
-        lerp(c[1], cc[1], craterShade),
-        lerp(c[2], cc[2], craterShade)
-      ];
-    }
+    const broad = sn(lon, lat, 1.6, 5);
+    const fine = sn(lon, lat, 7, 4, 1);
+    let c = ramp(palette.base, clamp01(broad * 0.7 + fine * 0.3));
+    c = shade(c, 0.86 + 0.28 * sn(lon, lat, 18, 3, 2));
+    const [floor, rim] = craterAt(craters, lon, lat);
+    if (floor > 0) c = mix3(c, craterCol, floor * 0.75);
+    if (rim > 0) c = mix3(c, [255, 255, 255], rim * 0.22);
     return c;
   });
   return toTexture(cv);
@@ -221,12 +278,10 @@ function generateRocky(seed, palette = PALETTES.rocky) {
 
 function generateEnceladus(seed) {
   const cv = makeCanvas(512, 256);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
+  const sn = sphereSampler(seed);
   const rand = mulberry32(seed + 31);
   const p = PALETTES.enceladus;
 
-  // A scatter of long, thin fractures across the whole globe.
   const fractures = [];
   for (let i = 0; i < 28; i++) {
     fractures.push({
@@ -234,111 +289,52 @@ function generateEnceladus(seed) {
       lat: (rand() - 0.5) * Math.PI * 0.9,
       angle: rand() * Math.PI,
       length: 0.25 + rand() * 0.9,
-      width: 0.004 + rand() * 0.012,
-      strength: 0.25 + rand() * 0.4
+      width: 0.006 + rand() * 0.014,
+      strength: 0.3 + rand() * 0.4
     });
   }
-
-  // Four roughly parallel south-pole "tiger stripes".
-  const stripeAngle = 0.9;
   const stripes = [];
   for (let i = 0; i < 4; i++) {
     stripes.push({
       lon: (i * 0.6) - 0.9 + rand() * 0.1,
       lat: -1.15 + i * 0.07,
-      angle: stripeAngle + (rand() - 0.5) * 0.15,
+      angle: 0.9 + (rand() - 0.5) * 0.15,
       length: 0.6 + rand() * 0.2,
       width: 0.022
     });
   }
-
-  // A sparse set of soft, old craters on the northern half.
-  const craters = [];
-  for (let i = 0; i < 40; i++) {
-    craters.push({
-      lon: rand() * Math.PI * 2,
-      lat: 0.1 + rand() * 1.2,  // mostly northern
-      r: 0.01 + Math.pow(rand(), 3) * 0.05
-    });
-  }
+  const craters = makeCraters(seed, 40, 0.07, Math.PI).filter(c => c.z > 0.05);
 
   function lineShade(lon, lat, f) {
-    // distance from point (lon,lat) to a geodesic-ish segment centred on (f.lon,f.lat)
-    // oriented at angle f.angle with half-length f.length.
     const dlon = ((lon - f.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     const dlat = lat - f.lat;
     const ca = Math.cos(f.angle), sa = Math.sin(f.angle);
-    const along = dlon * ca + dlat * sa;
-    const across = -dlon * sa + dlat * ca;
-    if (Math.abs(along) > f.length) return 0;
-    const d = Math.abs(across);
-    if (d > f.width) return 0;
-    return 1 - d / f.width;
+    if (Math.abs(dlon * ca + dlat * sa) > f.length) return 0;
+    const d = Math.abs(-dlon * sa + dlat * ca);
+    return d > f.width ? 0 : 1 - d / f.width;
   }
 
+  const crack = hex(p.crack), tiger = hex(p.tigerStripe);
   paint(cv, (u, v, lon, lat) => {
-    // Wrinkled white base
-    const n1 = sn(lon, lat, 6);
-    const n2 = sn(lon * 2.5 + 5, lat * 2.5 + 9, 7) * 0.4;
-    const n = Math.max(0, Math.min(1, 0.55 + (n1 - 0.5) * 0.7 + (n2 - 0.5) * 0.4));
-    let c = ramp(p.base, n);
+    let c = ramp(p.base, clamp01(0.3 + sn(lon, lat, 3, 5) * 0.7));
+    // wrinkled ridges: thin blue-grey creases where the noise crosses its midline
+    const ridge = Math.abs(sn(lon, lat, 6, 4, 1) - 0.5) * 2;
+    if (ridge < 0.12) c = mix3(c, crack, (0.12 - ridge) / 0.12 * 0.4);
+    const ridge2 = Math.abs(sn(lon, lat, 13, 3, 2) - 0.5) * 2;
+    if (ridge2 < 0.1) c = mix3(c, crack, (0.1 - ridge2) / 0.1 * 0.22);
 
-    // Tint faint blue in low-noise crevice regions
-    const crackNoise = sn(lon * 5 + 3, lat * 5 + 1, 3);
-    if (crackNoise < 0.35) {
-      const k = (0.35 - crackNoise) / 0.35 * 0.35;
-      const tint = hex(p.crack);
-      c = [lerp(c[0], tint[0], k), lerp(c[1], tint[1], k), lerp(c[2], tint[2], k)];
-    }
+    let fs = 0;
+    for (const f of fractures) fs = Math.max(fs, lineShade(lon, lat, f) * f.strength);
+    if (fs > 0) c = mix3(c, crack, fs);
 
-    // General fractures
-    let fractureShade = 0;
-    for (const f of fractures) {
-      const s = lineShade(lon, lat, f);
-      if (s > fractureShade) fractureShade = s * f.strength;
-    }
-    if (fractureShade > 0) {
-      const cc = hex(p.crack);
-      c = [
-        lerp(c[0], cc[0], fractureShade),
-        lerp(c[1], cc[1], fractureShade),
-        lerp(c[2], cc[2], fractureShade)
-      ];
-    }
-
-    // Tiger stripes near the south pole
     if (lat < -0.5) {
-      let stripeShade = 0;
-      for (const s of stripes) {
-        const sh = lineShade(lon, lat, s);
-        if (sh > stripeShade) stripeShade = sh;
-      }
-      if (stripeShade > 0) {
-        const tc = hex(p.tigerStripe);
-        const k = stripeShade * 0.75;
-        c = [lerp(c[0], tc[0], k), lerp(c[1], tc[1], k), lerp(c[2], tc[2], k)];
-      }
+      let ss = 0;
+      for (const s of stripes) ss = Math.max(ss, lineShade(lon, lat, s));
+      if (ss > 0) c = mix3(c, tiger, ss * 0.75);
     }
-
-    // Soft craters on the northern hemisphere
-    let craterShade = 0;
-    for (const cr of craters) {
-      const dlon = Math.abs(((lon - cr.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-      const d = Math.sqrt(dlon * dlon + (lat - cr.lat) * (lat - cr.lat));
-      if (d < cr.r) {
-        const k = 1 - d / cr.r;
-        craterShade = Math.max(craterShade, k * 0.22);
-      }
-    }
-    if (craterShade > 0) {
-      const cc = hex(p.crack);
-      c = [
-        lerp(c[0], cc[0], craterShade),
-        lerp(c[1], cc[1], craterShade),
-        lerp(c[2], cc[2], craterShade)
-      ];
-    }
-
+    const [floor, rim] = craterAt(craters, lon, lat);
+    if (floor > 0) c = mix3(c, crack, floor * 0.3);
+    if (rim > 0) c = mix3(c, [255, 255, 255], rim * 0.3);
     return c;
   });
   return toTexture(cv);
@@ -346,102 +342,126 @@ function generateEnceladus(seed) {
 
 function generateArrokoth(seed) {
   const cv = makeCanvas(256, 128);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
+  const sn = sphereSampler(seed);
   const p = PALETTES.arrokoth;
+  const bright = hex(p.bright);
   paint(cv, (u, v, lon, lat) => {
-    const n1 = sn(lon, lat, 3);
-    const n2 = sn(lon * 2.2 + 11, lat * 2.2 + 3, 6) * 0.5;
-    const n = Math.max(0, Math.min(1, n1 * 0.7 + n2));
-    let c = ramp(p.base, n);
-    // A few lighter mottled patches (fresh exposed ice)
-    const spot = sn(lon * 3 + 5, lat * 3 + 2, 4);
-    if (spot > 0.72) {
-      const k = (spot - 0.72) / 0.28 * 0.35;
-      const b = hex(p.bright);
-      c = [lerp(c[0], b[0], k), lerp(c[1], b[1], k), lerp(c[2], b[2], k)];
-    }
+    let c = ramp(p.base, clamp01(sn(lon, lat, 2, 5) * 0.7 + sn(lon, lat, 8, 3, 1) * 0.3));
+    const spot = sn(lon, lat, 4, 4, 2);
+    if (spot > 0.7) c = mix3(c, bright, (spot - 0.7) / 0.3 * 0.45);
     return c;
   });
   return toTexture(cv);
 }
 
-function generateMars(seed) {
-  const cv = makeCanvas(384, 192);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
+function generateMars(seed, w = 384) {
+  const cv = makeCanvas(w, w / 2);
+  const sn = sphereSampler(seed);
   const palette = PALETTES.mars;
+  const craters = makeCraters(seed, 70, 0.07);
+  const dark = [70, 38, 30];
+  // shield volcanoes: [lon, lat, radius]
+  const volcanoes = [[3.9, 0.32, 0.13], [4.3, 0.02, 0.07], [4.38, -0.15, 0.07], [4.25, 0.2, 0.07]];
   paint(cv, (u, v, lon, lat) => {
-    const n = sn(lon, lat, 4);
-    let c = ramp(palette.base, n);
-    // polar caps
-    const polar = Math.abs(lat) / (Math.PI / 2);
-    if (polar > 0.82) {
-      const k = (polar - 0.82) / 0.18;
-      const ice = [240, 245, 250];
-      c = [lerp(c[0], ice[0], k), lerp(c[1], ice[1], k), lerp(c[2], ice[2], k)];
+    let c = ramp(palette.base, clamp01(sn(lon, lat, 1.8, 5) * 0.65 + sn(lon, lat, 8, 4, 1) * 0.35));
+    // dark basaltic plains
+    const maria = sn(lon, lat, 1.3, 4, 2);
+    if (maria > 0.56) c = mix3(c, dark, Math.min(1, (maria - 0.56) / 0.16) * 0.6);
+    c = shade(c, 0.88 + 0.24 * sn(lon, lat, 20, 3, 3));
+    // Valles Marineris: a long canyon just south of the equator
+    const dl = lon - 5.0;
+    if (Math.abs(dl) < 0.55) {
+      const mid = -0.18 + Math.sin(dl * 6) * 0.025 + (sn(lon, lat, 9, 2, 4) - 0.5) * 0.05;
+      const wdt = 0.035 * (1 - Math.abs(dl) / 0.55) + 0.006;
+      const d = Math.abs(lat - mid);
+      if (d < wdt) c = mix3(c, [48, 20, 14], (1 - d / wdt) * 0.8);
     }
+    for (const [vl, vt, vr] of volcanoes) {
+      const dx = (((lon - vl + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.cos(lat);
+      const d = Math.sqrt(dx * dx + (lat - vt) * (lat - vt)) / vr;
+      if (d < 1) c = d < 0.18 ? mix3(c, dark, 0.6) : mix3(c, [226, 150, 100], (1 - d) * 0.55);
+    }
+    const [floor, rim] = craterAt(craters, lon, lat);
+    if (floor > 0) c = mix3(c, dark, floor * 0.5);
+    if (rim > 0) c = mix3(c, [240, 190, 150], rim * 0.25);
+    // polar caps with ragged edges
+    const polar = Math.abs(lat) / (Math.PI / 2) + (sn(lon, lat, 6, 3, 5) - 0.5) * 0.09;
+    const edge = lat > 0 ? 0.84 : 0.88;
+    if (polar > edge) c = mix3(c, [244, 247, 252], Math.min(1, (polar - edge) / 0.05));
     return c;
   });
   return toTexture(cv);
 }
 
-function generateVenus(seed) {
-  const cv = makeCanvas(384, 192);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
+function generateVenus(seed, w = 384) {
+  const cv = makeCanvas(w, w / 2);
+  const sn = sphereSampler(seed);
   const palette = PALETTES.venusian;
   paint(cv, (u, v, lon, lat) => {
-    const n1 = sn(lon, lat, 3);
-    const n2 = sn(lon * 1.3 + 12, lat * 1.3 + 4, 6);
-    const n = (n1 * 0.6 + n2 * 0.4);
-    return ramp(palette.base, n);
+    // clouds sweep back toward the poles in a sideways "V"
+    const lw = lon - Math.abs(lat) * 1.5;
+    const n = sn(lw, lat, 1.4, 5, 0, 2.2) * 0.55 + sn(lw, lat, 4, 4, 1, 3) * 0.3 +
+      (Math.sin(lat * 11 + sn(lw, lat, 2, 3, 2) * 5) * 0.5 + 0.5) * 0.15;
+    let c = ramp(palette.base, clamp01(n));
+    return shade(c, 0.94 + 0.12 * sn(lw, lat, 14, 3, 3, 3));
   });
   return toTexture(cv);
 }
 
-function generateEarth(seed) {
-  const cv = makeCanvas(768, 384);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
+function generateEarth(seed, w = 1024) {
+  const cv = makeCanvas(w, w / 2);
+  const sn = sphereSampler(seed);
   const p = PALETTES.earth;
+  const ice = hex(p.ice);
   paint(cv, (u, v, lon, lat) => {
-    const continents = sn(lon, lat, 2);
-    const detail = sn(lon * 2 + 17, lat * 2 + 9, 5) * 0.4;
-    const h = continents + detail - 0.2;
+    const h = sn(lon, lat, 1.5, 6) * 0.78 + sn(lon, lat, 6, 4, 1) * 0.22;
+    const sea = 0.53;
+    const alat = Math.abs(lat);
     let c;
-    if (h < 0.5) {
-      c = ramp(p.sea, h / 0.5);
+    if (h < sea) {
+      const depth = (sea - h) / sea;
+      c = ramp(p.sea, clamp01(1 - depth * 2.6));
+      if (depth < 0.035) c = mix3(c, [70, 170, 190], 0.55 * (1 - depth / 0.035)); // shallows
     } else {
-      c = ramp(p.land, (h - 0.5) / 0.5);
+      const e = (h - sea) / (1 - sea);
+      const wet = sn(lon, lat, 2.4, 4, 2);
+      // climate: rainforest at the equator, desert belts ~15-35°, forest then tundra poleward
+      const desert = Math.exp(-Math.pow((alat - 0.42) / 0.2, 2)) * (1.15 - wet);
+      c = mix3([34, 82, 34], [96, 124, 58], clamp01(alat * 1.3 + (0.5 - wet)));
+      c = mix3(c, [206, 178, 122], clamp01(desert * 1.5));
+      if (alat > 0.95) c = mix3(c, [120, 124, 104], clamp01((alat - 0.95) / 0.2)); // tundra
+      const rough = sn(lon, lat, 16, 3, 3);
+      c = shade(c, 0.82 + 0.36 * rough);
+      if (e > 0.3) {                       // mountain ranges
+        const m = clamp01((e - 0.3) / 0.25);
+        c = mix3(c, [118, 104, 90], m * 0.8);
+        if (e > 0.5) c = mix3(c, [245, 247, 250], clamp01((e - 0.5) / 0.12));
+      }
     }
-    // ice caps
-    const polar = Math.abs(lat) / (Math.PI / 2);
-    if (polar > 0.78) {
-      const k = Math.min(1, (polar - 0.78) / 0.18);
-      const ice = hex(p.ice);
-      c = [lerp(c[0], ice[0], k), lerp(c[1], ice[1], k), lerp(c[2], ice[2], k)];
-    }
+    const polar = alat / (Math.PI / 2) + (sn(lon, lat, 7, 3, 4) - 0.5) * 0.1;
+    const edge = h < sea ? 0.86 : 0.76;
+    if (polar > edge) c = mix3(c, ice, Math.min(1, (polar - edge) / 0.04));
     return c;
   });
   return toTexture(cv);
 }
 
 function generateEarthClouds(seed) {
-  const cv = makeCanvas(384, 192);
+  const cv = makeCanvas(768, 384);
   const ctx = cv.getContext('2d');
-  const noise = makeValueNoise(seed + 999);
-  const sn = sphereNoise(noise);
+  const sn = sphereSampler(seed + 999);
   const img = ctx.createImageData(cv.width, cv.height);
   for (let y = 0; y < cv.height; y++) {
     const lat = (y / cv.height - 0.5) * Math.PI;
     for (let x = 0; x < cv.width; x++) {
       const lon = (x / cv.width) * Math.PI * 2;
-      const n = sn(lon, lat, 3);
-      const a = Math.max(0, Math.min(1, (n - 0.5) * 2.4));
+      // swirl the weather systems, in opposite senses either side of the equator
+      const lw = lon + Math.sin(lat * 3) * 0.5 + (sn(lon, lat, 2, 3, 1) - 0.5) * 0.9;
+      const n = sn(lw, lat, 2.6, 5, 0, 1.6) * 0.7 + sn(lw, lat, 9, 4, 2) * 0.3;
+      const a = clamp01((n - 0.5) * 3.2);
       const i = (y * cv.width + x) * 4;
       img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255;
-      img.data[i + 3] = a * 220;
+      img.data[i + 3] = a * 235;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -452,61 +472,83 @@ function generateEarthClouds(seed) {
   return tex;
 }
 
-function generateBanded(seed, palette, opts = {}) {
-  const cv = makeCanvas(384, 192);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
+function generateBanded(seed, palette, opts = {}, w = 384) {
+  const cv = makeCanvas(w, w / 2);
+  const sn = sphereSampler(seed);
+  const rand = mulberry32(seed + 5);
+  const nb = palette.bands.length;
+  const freq = opts.bandFreq || 1.5;
+  const streak = opts.streak === undefined ? 0.3 : opts.streak;
+  const storms = [];
+  for (let i = 0; i < (opts.storms || 0); i++) {
+    storms.push({
+      lon: rand() * Math.PI * 2, lat: (rand() - 0.5) * 2.0,
+      r: 0.03 + rand() * 0.05, light: rand() > 0.4
+    });
+  }
+  const spotCol = palette.spot !== undefined ? hex(palette.spot) : null;
   paint(cv, (u, v, lon, lat) => {
-    // bands by latitude with wavy turbulence
-    const turb = (sn(lon, lat, 6) - 0.5) * 0.18;
-    const band = (v + turb);
-    const idx = Math.floor(band * palette.bands.length * (opts.bandFreq || 1.5)) % palette.bands.length;
-    const next = (idx + 1) % palette.bands.length;
-    const k = (band * palette.bands.length * (opts.bandFreq || 1.5)) % 1;
-    let c = lerpColor(palette.bands[idx], palette.bands[next], k);
+    // wavy, turbulent band edges
+    const turb = (sn(lon, lat, 3, 5) - 0.5) * 0.07 + (sn(lon, lat, 9, 4, 1, 0.5) - 0.5) * 0.03;
+    const b = (v + turb) * nb * freq;
+    const idx = ((Math.floor(b) % nb) + nb) % nb;
+    const k = b - Math.floor(b);
+    let c = lerpColor(palette.bands[idx], palette.bands[(idx + 1) % nb], k * k * (3 - 2 * k));
+    // long thin streaks dragged out along each band
+    const s1 = sn(lon, lat, 2.2, 4, 2, 9);
+    const s2 = sn(lon, lat, 5, 4, 3, 7);
+    c = shade(c, 1 - streak / 2 + streak * (s1 * 0.6 + s2 * 0.4));
+    // curling eddies
+    c = shade(c, 0.93 + 0.14 * sn(lon + s1 * 0.6, lat, 12, 3, 4, 2));
 
-    // local storm detail
-    const swirl = sn(lon * 2 + 5, lat * 2, 4);
-    c = [
-      lerp(c[0], c[0] * (0.85 + 0.3 * swirl), 0.35),
-      lerp(c[1], c[1] * (0.85 + 0.3 * swirl), 0.35),
-      lerp(c[2], c[2] * (0.85 + 0.3 * swirl), 0.35)
-    ];
-
-    // optional spot (Great Red Spot, Great Dark Spot)
-    if (palette.spot !== undefined && opts.spot) {
-      const sx = opts.spot.lon, sy = opts.spot.lat;
-      const dx = Math.abs(((lon - sx + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 1.7;
-      const dy = (lat - sy) * 3.0;
-      const d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 0.45) {
-        const k2 = 1 - d / 0.45;
-        const sc = hex(palette.spot);
-        c = [lerp(c[0], sc[0], k2), lerp(c[1], sc[1], k2), lerp(c[2], sc[2], k2)];
+    for (const st of storms) {
+      const dx = (((lon - st.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.cos(lat) / 1.6;
+      const d = Math.sqrt(dx * dx + (lat - st.lat) * (lat - st.lat)) / st.r;
+      if (d < 1) c = mix3(c, st.light ? [255, 250, 235] : shade(c, 0.55), (1 - d) * 0.7);
+    }
+    if (spotCol && opts.spot) {
+      const dx = (((lon - opts.spot.lon + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 1.7;
+      const dy = (lat - opts.spot.lat) * 3.0;
+      const d = Math.sqrt(dx * dx + dy * dy) / 0.45;
+      if (d < 1) {
+        const swirl = 0.85 + 0.3 * sn(lon + d * 2, lat, 10, 3, 5);
+        c = mix3(c, shade(spotCol, swirl), Math.min(1, (1 - d) * 2.2));
+      } else if (d < 1.25) {
+        c = mix3(c, [255, 245, 225], (1.25 - d) / 0.25 * 0.3); // pale collar
       }
     }
-    return c.map(v => Math.max(0, Math.min(255, v)));
+    if (opts.polarDark) {
+      const pl = Math.abs(lat) / (Math.PI / 2);
+      if (pl > 0.7) c = shade(c, 1 - (pl - 0.7) / 0.3 * opts.polarDark);
+    }
+    return [Math.min(255, c[0]), Math.min(255, c[1]), Math.min(255, c[2])];
   });
   return toTexture(cv);
 }
 
-function generatePluto(seed) {
-  const cv = makeCanvas(384, 192);
-  const noise = makeValueNoise(seed);
-  const sn = sphereNoise(noise);
+function generatePluto(seed, w = 512) {
+  const cv = makeCanvas(w, w / 2);
+  const sn = sphereSampler(seed);
   const p = PALETTES.pluto;
+  const heart = hex(p.heart);
+  const craters = makeCraters(seed, 60, 0.07);
   paint(cv, (u, v, lon, lat) => {
-    const n = sn(lon, lat, 4);
-    let c = ramp(p.base, n);
-    // bright "heart" region near 0° lon, southern equatorial
-    const dx = Math.abs(((lon - 0.4 + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    let c = ramp(p.base, clamp01(sn(lon, lat, 2, 5) * 0.7 + sn(lon, lat, 9, 3, 1) * 0.3));
+    // dark reddish equatorial belt (the "whale") west of the heart
+    const belt = Math.exp(-Math.pow((lat + 0.12) / 0.28, 2)) * sn(lon, lat, 1.6, 3, 2);
+    const dlonBelt = Math.abs(((lon - 0.4 + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    if (dlonBelt > 0.7) c = mix3(c, [58, 30, 22], clamp01(belt * 1.6 - 0.25) * 0.85);
+    const [floor, rim] = craterAt(craters, lon, lat);
+    if (floor > 0) c = mix3(c, [60, 40, 30], floor * 0.4);
+    if (rim > 0) c = mix3(c, heart, rim * 0.2);
+    // bright nitrogen-ice heart (two lobes)
+    const dx = ((lon - 0.4 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     const dy = lat + 0.05;
-    const d = Math.sqrt(dx * dx * 1.3 + dy * dy * 2);
-    if (d < 0.55) {
-      const k = Math.pow(1 - d / 0.55, 1.6);
-      const hc = hex(p.heart);
-      c = [lerp(c[0], hc[0], k * 0.85), lerp(c[1], hc[1], k * 0.85), lerp(c[2], hc[2], k * 0.85)];
-    }
+    const lobe = (ox, oy, r) => Math.sqrt((dx - ox) * (dx - ox) * 1.3 + (dy - oy) * (dy - oy) * 1.6) / r;
+    const d = Math.min(lobe(-0.16, 0.08, 0.34), lobe(0.2, 0.1, 0.3), lobe(0.02, -0.22, 0.26));
+    if (d < 1) c = mix3(c, shade(heart, 0.95 + 0.08 * sn(lon, lat, 14, 2, 3)), Math.min(1, (1 - d) * 3));
+    // pale north polar cap
+    if (lat < -1.0) c = mix3(c, heart, clamp01((-lat - 1.0) / 0.3) * 0.6);
     return c;
   });
   return toTexture(cv);
@@ -533,25 +575,31 @@ function nextSeed(id) {
 export function buildSurfaceTexture(body) {
   return getCached('surf:' + body.id, () => {
     const s = nextSeed(body.id);
+    // Detail budget: full planets get the largest canvases, big moons and
+    // dwarf planets a middle size, and the many small bodies stay light.
+    const isPlanet = /planet|giant/i.test(body.type || '') && body.type !== 'Dwarf planet';
+    const w = isPlanet ? 768 : (body.type === 'Dwarf planet' || body.radiusKm >= 1100) ? 512 : 384;
     switch (body.surface) {
-      case 'rocky': return generateRocky(s);
-      case 'moon': return generateRocky(s, PALETTES.moon);
-      case 'icy': return generateRocky(s, PALETTES.icy);
-      case 'mars': return generateMars(s);
-      case 'venusian': return generateVenus(s);
-      case 'earth': return generateEarth(s);
+      case 'rocky': return generateRocky(s, PALETTES.rocky, w);
+      case 'moon': return generateRocky(s, PALETTES.moon, w);
+      case 'icy': return generateRocky(s, PALETTES.icy, w, { maxCrater: 0.09 });
+      case 'mars': return generateMars(s, w);
+      case 'venusian': return generateVenus(s, w);
+      case 'earth': return generateEarth(s, 1024);
       case 'jupiter':
-        return generateBanded(s, PALETTES.jupiter, { bandFreq: 1.8, spot: { lon: Math.PI * 1.1, lat: -0.3 } });
+        return generateBanded(s, PALETTES.jupiter,
+          { bandFreq: 1.8, spot: { lon: Math.PI * 1.1, lat: 0.38 }, storms: 9, streak: 0.34, polarDark: 0.35 }, w);
       case 'saturn':
-        return generateBanded(s, PALETTES.saturn, { bandFreq: 1.6 });
+        return generateBanded(s, PALETTES.saturn, { bandFreq: 1.6, storms: 3, streak: 0.16, polarDark: 0.2 }, w);
       case 'uranus':
-        return generateBanded(s, PALETTES.uranus, { bandFreq: 0.8 });
+        return generateBanded(s, PALETTES.uranus, { bandFreq: 0.8, streak: 0.07 }, w);
       case 'neptune':
-        return generateBanded(s, PALETTES.neptune, { bandFreq: 1.2, spot: { lon: Math.PI * 0.7, lat: -0.5 } });
-      case 'pluto': return generatePluto(s);
+        return generateBanded(s, PALETTES.neptune,
+          { bandFreq: 1.2, spot: { lon: Math.PI * 0.7, lat: 0.35 }, storms: 4, streak: 0.2 }, w);
+      case 'pluto': return generatePluto(s, w);
       case 'enceladus': return generateEnceladus(s);
       case 'arrokoth': return generateArrokoth(s);
-      default: return generateRocky(s);
+      default: return generateRocky(s, PALETTES.rocky, w);
     }
   });
 }
@@ -596,58 +644,99 @@ export function buildRingTexture(innerColorHex, outerColorHex, density = 1) {
   });
 }
 
-// Bright sun colour ramp painted as a fiery surface texture.
+// Fiery solar surface: granulation, bright faculae and a few dark sunspots.
 export function buildSunTexture() {
   return getCached('sun', () => {
-    const cv = makeCanvas(384, 192);
-    const noise = makeValueNoise(nextSeed('sun'));
-    const sn = sphereNoise(noise);
+    const cv = makeCanvas(768, 384);
+    const sn = sphereSampler(nextSeed('sun'));
+    const stops = [[0, 0xa82c06], [0.35, 0xf06400], [0.7, 0xffae30], [1, 0xfff3b8]];
     paint(cv, (u, v, lon, lat) => {
-      const n = sn(lon, lat, 8);
-      const stops = [[0, 0xb8350a], [0.4, 0xff6a00], [0.75, 0xffb838], [1, 0xfff1b0]];
-      return ramp(stops, n);
+      const n = sn(lon, lat, 3, 5) * 0.45 + sn(lon, lat, 14, 4, 1) * 0.55;
+      let c = ramp(stops, clamp01(n * 0.9 + 0.12));
+      const spot = sn(lon, lat, 2.5, 3, 2);
+      if (spot > 0.8 && Math.abs(lat) < 0.6) c = mix3(c, [70, 20, 4], Math.min(1, (spot - 0.8) / 0.07) * 0.85);
+      return c;
     });
     return toTexture(cv);
   });
 }
 
-// Star field cubemap-ish background as an equirect texture.
+// Greyscale boiling-surface map shared by every other star; the star's own
+// colour is multiplied over it, so one bake serves them all.
+export function buildStarTexture() {
+  return getCached('star', () => {
+    const cv = makeCanvas(512, 256);
+    const sn = sphereSampler(4242);
+    paint(cv, (u, v, lon, lat) => {
+      const n = sn(lon, lat, 2.5, 5) * 0.5 + sn(lon, lat, 11, 4, 1) * 0.5;
+      const g = 120 + 135 * clamp01(n * 1.1);
+      return [g, g, g];
+    });
+    return toTexture(cv);
+  });
+}
+
+// Star field background as an equirect texture, with coloured nebula clouds.
 export function buildStarfieldTexture() {
   return getCached('stars', () => {
     const w = 2048, h = 1024;
     const cv = makeCanvas(w, h);
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#01010a';
-    ctx.fillRect(0, 0, w, h);
-    // faint nebulae
-    const noise = makeValueNoise(7);
-    const img = ctx.getImageData(0, 0, w, h);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const n = noise(x * 0.6, y * 0.6, 4);
-        const i = (y * w + x) * 4;
-        const tint = Math.pow(n, 4) * 25;
-        img.data[i] += tint * 0.4;
-        img.data[i + 1] += tint * 0.5;
-        img.data[i + 2] += tint;
+
+    // Nebulae are baked small and stretched up: soft clouds need no fine pixels.
+    const nw = 512, nh = 256;
+    const neb = makeCanvas(nw, nh);
+    const nctx = neb.getContext('2d');
+    const img = nctx.createImageData(nw, nh);
+    const sn = sphereSampler(777);
+    for (let y = 0; y < nh; y++) {
+      const lat = (y / nh - 0.5) * Math.PI;
+      for (let x = 0; x < nw; x++) {
+        const lon = (x / nw) * Math.PI * 2;
+        const cloud = sn(lon, lat, 1.6, 5);
+        const wisp = sn(lon, lat, 5, 4, 1);
+        const hue = sn(lon, lat, 1.1, 3, 2);
+        // a tilted milky band plus scattered clouds
+        const band = Math.exp(-Math.pow((lat - Math.sin(lon) * 0.45) / 0.33, 2));
+        const dens = Math.pow(clamp01(cloud * 1.5 - 0.48), 1.6) * (0.5 + 0.9 * band) * (0.55 + 0.75 * wisp);
+        const a = hue < 0.5 ? mix3([40, 60, 190], [130, 60, 200], hue * 2) : mix3([130, 60, 200], [215, 90, 140], (hue - 0.5) * 2);
+        const i = (y * nw + x) * 4;
+        img.data[i] = 2 + a[0] * dens * 0.42 + band * 10;
+        img.data[i + 1] = 2 + a[1] * dens * 0.42 + band * 9;
+        img.data[i + 2] = 10 + a[2] * dens * 0.42 + band * 16;
+        img.data[i + 3] = 255;
       }
     }
-    ctx.putImageData(img, 0, 0);
+    nctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(neb, 0, 0, w, h);
 
     // sprinkle stars
     const rand = mulberry32(31415);
-    for (let i = 0; i < 2500; i++) {
+    for (let i = 0; i < 4200; i++) {
       const x = rand() * w;
       const y = rand() * h;
       const r = Math.pow(rand(), 6) * 1.8 + 0.2;
       const b = 160 + rand() * 95;
-      const tintR = b - rand() * 30;
+      const warm = rand();
+      const tintR = warm > 0.8 ? 255 : b - rand() * 30;
       const tintG = b - rand() * 25;
-      const tintB = Math.min(255, b + rand() * 25);
+      const tintB = warm > 0.8 ? b - 60 : Math.min(255, b + rand() * 25);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${tintR|0},${tintG|0},${tintB|0},${0.6 + rand() * 0.4})`;
+      ctx.fillStyle = `rgba(${tintR | 0},${tintG | 0},${tintB | 0},${0.6 + rand() * 0.4})`;
       ctx.fill();
+    }
+    // a handful of bright stars with soft halos
+    for (let i = 0; i < 45; i++) {
+      const x = rand() * w, y = rand() * h, r = 4 + rand() * 7;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.25, 'rgba(200,215,255,0.35)');
+      g.addColorStop(1, 'rgba(160,180,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
 
     const tex = new THREE.CanvasTexture(cv);
