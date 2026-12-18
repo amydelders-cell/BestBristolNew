@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218b';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218c';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
   buildRingTexture,
   buildSunTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261218b';
+} from './textures.js?v=20261218c';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.

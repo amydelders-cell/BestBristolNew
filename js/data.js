@@ -712,7 +712,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 531803760,   // ~764 R☉ — a red supergiant (actual size varies as it pulsates)
     distanceAU: 1500,      // nominal — really ~642 light-years away
-    sceneDistanceOverride: 220, // hand-placed well beyond every real orbit so its vast body never crosses one
+    sceneDistanceOverride: 320, // hand-placed well beyond every real orbit — and with room for Betelgeuse B to orbit it
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -720,7 +720,50 @@ export const DWARF_PLANETS = [
     tiltDeg: 0,
     color: 0xff6633,       // deep orange-red (spectral class M1–M2 Ia-ab, ~3,600 K)
     description:
-      'The reddish shoulder of Orion and one of the largest stars visible to the naked eye. Betelgeuse is a red supergiant: around 764× the Sun\'s radius — if you put it where the Sun is, it would swallow Mercury, Venus, Earth, Mars and reach out beyond Jupiter. It pulsates and changes brightness on timescales of months to years; in 2019–2020 it dimmed so dramatically ("the Great Dimming") that astronomers thought it might explode. It will eventually go supernova — possibly tomorrow, possibly in 100,000 years — and when it does, it will briefly outshine the full Moon in our sky. Its true size is capped in this view so you can navigate; a scale box in the description keeps the real ratio.'
+      'The reddish shoulder of Orion and one of the largest stars visible to the naked eye. Betelgeuse is a red supergiant: around 764× the Sun\'s radius — if you put it where the Sun is, it would swallow Mercury, Venus, Earth, Mars and reach out beyond Jupiter. It pulsates and changes brightness on timescales of months to years; in 2019–2020 it dimmed so dramatically ("the Great Dimming") that astronomers thought it might explode. It will eventually go supernova — possibly tomorrow, possibly in 100,000 years — and when it does, it will briefly outshine the full Moon in our sky. In 2024, direct imaging with Hubble finally revealed a long-suspected companion star ("Betelgeuse B" or "Siwarha") orbiting right inside its outer atmosphere. Its true size is capped in this view so you can navigate.',
+    moons: [
+      {
+        id: 'betelgeuseB', name: 'Betelgeuse B', type: 'Star',
+        radiusKm: 1600000,         // ~2.3 R☉ — a hot young sub-solar-mass star
+        distanceKm: 299000000,     // ~2 AU — the actual orbital separation
+        orbitalDays: 2110,          // ~5.8-year binary orbit (Hubble, 2024)
+        rotationHours: 72,
+        tiltDeg: 0,
+        color: 0xbcd4ff,            // hot blue-white
+        description:
+          'A long-suspected companion to Betelgeuse, finally imaged directly in 2024 by the Hubble Space Telescope. Nicknamed "Siwarha" ("her bracelet" in Arabic — Betelgeuse means "hand of the giant"), and sometimes "Betelbuddy". It is a hot young star of around 1.2 solar masses orbiting so close that it is actually inside the puffed-up outer atmosphere of its giant companion, taking about 5.8 years to go round. Astronomers think its tug on Betelgeuse\'s surface may be what drives the supergiant\'s famous 5.8-year brightness cycle.'
+      }
+    ]
+  },
+  {
+    id: 'pollux',
+    name: 'Pollux',
+    type: 'Star',
+    radiusKm: 6267060,     // ~9 R☉ — an orange giant (class K0 III)
+    distanceAU: 450,       // nominal — really ~34 light-years away
+    sceneDistanceOverride: 180, // parked outside the planet orbits, closer in than Betelgeuse
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
+    rotationHours: 558 * 24, // ~558-day rotation
+    tiltDeg: 0,
+    color: 0xffb060,       // warm orange (K0 III, ~4,666 K)
+    description:
+      'The brightest star in the constellation Gemini, 34 light-years away. Pollux is a cooler orange giant (spectral class K0 III) — not a supergiant like Betelgeuse, but still about 9× the Sun\'s radius and twice its mass, having swelled up after exhausting the hydrogen in its core. It shines about 32× brighter than the Sun. In 2006 it became one of the first giant stars confirmed to host a planet: Pollux b (officially named Thestias), a gas giant more than twice Jupiter\'s mass that orbits it every 590 days.',
+    moons: [
+      {
+        id: 'polluxB', name: 'Pollux b (Thestias)', type: 'Exoplanet',
+        radiusKm: 78000,            // estimated ~1.1 R_Jup
+        distanceKm: 245000000,      // ~1.64 AU
+        orbitalDays: 589.6,
+        rotationHours: 10,
+        tiltDeg: 3,
+        color: 0xcfa875,
+        surface: 'jupiter',
+        description:
+          'A gas giant of at least 2.3 Jupiter masses orbiting Pollux every 589 days at 1.64 AU — about where Mars is around our Sun. Discovered in 2006 and formally named Thestias in 2014 (after Leda of Thestios, the mythological mother of Pollux). One of the first exoplanets confirmed around a giant star.'
+      }
+    ]
   },
   {
     id: 'proximaCentauri',
