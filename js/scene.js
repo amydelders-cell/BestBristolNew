@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218a';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218b';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
   buildRingTexture,
   buildSunTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261218a';
+} from './textures.js?v=20261218b';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -148,17 +148,22 @@ export class SolarSystem {
 
     // Build planets and dwarfs
     const allOrbiting = [...PLANETS, ...DWARF_PLANETS];
-    const minAU = Math.min(...allOrbiting.map(b => b.distanceAU));
-    const maxAU = Math.max(...allOrbiting.map(b => b.distanceAU));
+    // Bodies with an explicit sceneDistanceOverride are placed by hand (e.g.
+    // Betelgeuse parked beyond the normal orbits) and must not drag the log
+    // mapping's max outward or squash everything else inward.
+    const mappedBodies = allOrbiting.filter(b => b.sceneDistanceOverride === undefined);
+    const minAU = Math.min(...mappedBodies.map(b => b.distanceAU));
+    const maxAU = Math.max(...mappedBodies.map(b => b.distanceAU));
     this._distanceMap = (au) => {
       // log-ish compression that always preserves ordering
       const t = (Math.log(au) - Math.log(minAU)) / (Math.log(maxAU) - Math.log(minAU));
       return SUN_RENDER_RADIUS * 2.5 + t * (SCENE_RADIUS - SUN_RENDER_RADIUS * 2.5);
     };
 
-    // Radius mapping
-    const minR = Math.min(...allOrbiting.map(b => b.radiusKm));
-    const maxR = Math.max(...allOrbiting.map(b => b.radiusKm));
+    // Radius mapping — also skip overridden bodies so a giant star doesn't
+    // flatten the planet size curve.
+    const minR = Math.min(...mappedBodies.map(b => b.radiusKm));
+    const maxR = Math.max(...mappedBodies.map(b => b.radiusKm));
     this._radiusMap = (km) => {
       const t = (Math.log(km) - Math.log(minR)) / (Math.log(maxR) - Math.log(minR));
       return PLANET_RADIUS_RANGE[0] + t * (PLANET_RADIUS_RANGE[1] - PLANET_RADIUS_RANGE[0]);
@@ -195,7 +200,9 @@ export class SolarSystem {
     const orbitGroup = new THREE.Group(); // rotated around sun
     this.root.add(orbitGroup);
 
-    const distance = this._distanceMap(data.distanceAU);
+    const distance = data.sceneDistanceOverride !== undefined
+      ? data.sceneDistanceOverride
+      : this._distanceMap(data.distanceAU);
     // Stars are sized to real km ratios against the Sun so size comparisons
     // (Sirius A larger, Sirius B tiny) read correctly on screen.
     const SUN_RADIUS_KM = 696340;
@@ -594,7 +601,9 @@ export class SolarSystem {
     for (const [id, entry] of this.bodies) {
       if (id === 'sun' || entry.isMoon) continue;
       const newR = v ? this._realRadiusMap(entry.data.radiusKm) : this._radiusMap(entry.data.radiusKm);
-      const newD = v ? this._realDistanceMap(entry.data.distanceAU) : this._distanceMap(entry.data.distanceAU);
+      const newD = entry.data.sceneDistanceOverride !== undefined
+        ? entry.data.sceneDistanceOverride
+        : (v ? this._realDistanceMap(entry.data.distanceAU) : this._distanceMap(entry.data.distanceAU));
       entry.object3D.scale.setScalar(newR / entry.radius);
       entry.distance = newD;
       // Rebuild orbit line with new semi-major axis. It lives on the

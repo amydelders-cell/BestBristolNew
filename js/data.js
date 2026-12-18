@@ -711,7 +711,8 @@ export const DWARF_PLANETS = [
     name: 'Betelgeuse',
     type: 'Star',
     radiusKm: 531803760,   // ~764 R☉ — a red supergiant (actual size varies as it pulsates)
-    distanceAU: 1500,      // parked in-scene; really ~642 light-years away
+    distanceAU: 1500,      // nominal — really ~642 light-years away
+    sceneDistanceOverride: 220, // hand-placed well beyond every real orbit so its vast body never crosses one
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
