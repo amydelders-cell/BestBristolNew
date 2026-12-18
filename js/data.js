@@ -317,6 +317,29 @@ export const DWARF_PLANETS = [
       'The second-most massive object in the asteroid belt and often called a protoplanet — a leftover building block of the inner planets that never quite finished forming. About 525 km across with a distinctly non-spherical shape (the giant Rheasilvia impact basin at its south pole punched out a mountain more than twice the height of Everest). Visited by NASA\'s Dawn mission in 2011–2012. Dawn showed it has an iron core, a basaltic crust, and is the source of a whole family of meteorites that have fallen to Earth.'
   },
   {
+    id: 'didymos',
+    name: 'Didymos',
+    type: 'Near-Earth asteroid',
+    radiusKm: 0.39,        // ~780 m across
+    distanceAU: 1.644,
+    eccentricity: 0.384,
+    inclinationDeg: 3.41,
+    orbitalDays: 770,
+    rotationHours: 2.26,
+    tiltDeg: 0,
+    color: 0xaab4d0,
+    surface: 'moon',
+    description:
+      'Formally (65803) Didymos — Greek for "twin". A spinning-top-shaped near-Earth asteroid about 780 m across that turns once every 2 hours 16 minutes, on an orbit that swings from just outside Earth\'s path to beyond Mars. It has a small moon, Dimorphos, which made the pair the target of NASA\'s DART mission: the first ever test of knocking an asteroid off course. Neither body is any danger to Earth. Shown far larger than true scale here — in reality it would be an invisible speck.',
+    moons: [
+      {
+        id: 'dimorphos', name: 'Dimorphos', radiusKm: 0.08, distanceKm: 1.19, orbitalDays: 0.474,
+        rotationHours: 11.37, tiltDeg: 0, color: 0x8fa6dc, surface: 'moon',
+        description: 'The ~160 m moonlet of Didymos, a loose pile of boulders and rubble. On 26 September 2022 NASA\'s DART spacecraft deliberately crashed into it at about 22,000 km/h. The impact shortened its orbit around Didymos from 11 hours 55 minutes to about 11 hours 23 minutes — the first time humanity has changed the motion of a celestial body, proving we could deflect a dangerous asteroid. ESA\'s Hera mission was sent to study the aftermath.'
+      }
+    ]
+  },
+  {
     id: 'pluto',
     name: 'Pluto',
     type: 'Dwarf planet',

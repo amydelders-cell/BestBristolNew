@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218c';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261218d';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
   buildRingTexture,
   buildSunTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261218c';
+} from './textures.js?v=20261218d';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -162,10 +162,12 @@ export class SolarSystem {
 
     // Radius mapping — also skip overridden bodies so a giant star doesn't
     // flatten the planet size curve.
-    const minR = Math.min(...mappedBodies.map(b => b.radiusKm));
+    // Sub-10 km bodies (e.g. Didymos) are pinned to the minimum size instead
+    // of stretching the curve and resizing everything else.
+    const minR = Math.min(...mappedBodies.filter(b => b.radiusKm >= 10).map(b => b.radiusKm));
     const maxR = Math.max(...mappedBodies.map(b => b.radiusKm));
     this._radiusMap = (km) => {
-      const t = (Math.log(km) - Math.log(minR)) / (Math.log(maxR) - Math.log(minR));
+      const t = Math.max(0, (Math.log(km) - Math.log(minR)) / (Math.log(maxR) - Math.log(minR)));
       return PLANET_RADIUS_RANGE[0] + t * (PLANET_RADIUS_RANGE[1] - PLANET_RADIUS_RANGE[0]);
     };
     // Real-relative (still compressed but linear by km)
