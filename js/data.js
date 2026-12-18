@@ -446,6 +446,22 @@ export const DWARF_PLANETS = [
       'A very distant trans-Neptunian object on an extreme elongated orbit — closer than 76 AU at perihelion, further than 900 AU at aphelion, taking about 11,400 years to circle the Sun. Sedna is one of the reddest bodies known and is widely considered a dwarf-planet candidate, though not yet formally classified by the IAU.'
   },
   {
+    id: 'vp113',
+    name: '2012 VP113',
+    type: 'Extreme TNO',
+    radiusKm: 300,          // best estimate ~450–600 km across
+    distanceAU: 272,        // semi-major axis
+    eccentricity: 0.7047,
+    inclinationDeg: 24.05,
+    orbitalDays: 1643500,   // ~4,500 years
+    rotationHours: 7,       // estimated — not well known
+    tiltDeg: 0,
+    color: 0xc24a30,        // ultra-red surface like Sedna's
+    surface: 'icy',
+    description:
+      'Nicknamed "Biden" from its provisional designation (VP = Vice President), 2012 VP113 is an extreme trans-Neptunian object with one of the most distant perihelia ever found — it never comes closer to the Sun than 80 AU (twice Pluto\'s distance), and swings out to 464 AU at aphelion over a roughly 4,500-year orbit. Discovered in 2012 by Scott Sheppard and Chad Trujillo, it was the second "sednoid" ever found, and its orbit clustering alongside Sedna\'s was one of the key clues that led to the Planet Nine hypothesis. Its deep red colour is thought to come from billions of years of cosmic-ray exposure on frozen methane and nitrogen ices.'
+  },
+  {
     id: 'orcus',
     name: 'Orcus',
     type: 'Dwarf planet',
