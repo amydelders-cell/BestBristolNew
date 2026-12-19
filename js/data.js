@@ -835,6 +835,22 @@ export const DWARF_PLANETS = [
       'A red hypergiant in the constellation Canis Major (the Great Dog), about 3,900 light-years away, and one of the largest and most luminous stars known in our galaxy. It is roughly 1,420× the Sun\'s radius: placed where the Sun is, its surface would reach out to around Saturn\'s orbit, and light would take about six hours to travel once around it. It shines some 270,000 times brighter than the Sun and is throwing off huge clouds of gas and dust in violent outbursts, which hide it in a messy nebula of its own making. It is near the end of its life and is expected to explode as a supernova or collapse into a black hole. Its size is compressed in this view so you can navigate.'
   },
   {
+    id: 'stephenson218',
+    name: 'Stephenson 2-18',
+    type: 'Star',
+    radiusKm: 1497000000,  // ~2,150 R☉ — the largest estimate for any known star (uncertain)
+    distanceAU: 3000,      // nominal — really about 19,000 light-years away
+    sceneDistanceOverride: 3600, // the outermost parked star
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
+    rotationHours: 60 * 365.25 * 24, // unknown — very slow
+    tiltDeg: 0,
+    color: 0xff3d1f,       // deep red (spectral class ~M6, ~3,200 K)
+    description:
+      'Possibly the BIGGEST star ever found. Stephenson 2-18 is a red supergiant about 19,000 light-years away in the constellation Scutum, near a cluster of other giant stars. Its estimated radius is around 2,150× the Sun\'s — put it where the Sun is and its surface would stretch out past the orbit of Saturn. You could fit roughly 10 billion Suns inside it, and a beam of light would need nearly nine hours to go once around it. Astronomers are not certain of the figure: its distance is hard to measure, and the size is so extreme that it is bigger than theory says a star should be able to grow, so it may turn out to be smaller. Its size is compressed in this view so you can navigate.'
+  },
+  {
     id: 'pollux',
     name: 'Pollux',
     type: 'Star',
