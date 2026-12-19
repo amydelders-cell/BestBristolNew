@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219o';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219p';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219o';
+} from './textures.js?v=20261219p';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -402,13 +402,13 @@ export class SolarSystem {
     const cv = document.createElement('canvas');
     cv.width = cv.height = size;
     const ctx = cv.getContext('2d');
-    const inner = 1.2 / 2.3, outer = 1;           // disc spans 1.2r .. 2.3r
+    const inner = 1.2 / 3.2, outer = 1;           // disc spans 1.2r .. 3.2r
     const g = ctx.createRadialGradient(c, c, c * inner, c, c, c * outer);
     g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.12, 'rgba(255,236,170,0.95)');
-    g.addColorStop(0.4, 'rgba(255,150,50,0.75)');
-    g.addColorStop(0.75, 'rgba(210,60,20,0.4)');
-    g.addColorStop(1, 'rgba(120,20,10,0)');
+    g.addColorStop(0.15, 'rgba(255,248,232,1)');
+    g.addColorStop(0.4, 'rgba(255,214,165,0.85)');
+    g.addColorStop(0.72, 'rgba(215,135,85,0.45)');
+    g.addColorStop(1, 'rgba(120,60,35,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(c, c, c * outer, 0, Math.PI * 2);
@@ -416,20 +416,20 @@ export class SolarSystem {
     ctx.fill();
     // darker swirl lanes so the spin is visible
     ctx.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 160; i++) {
       const rr = c * (inner + Math.random() * (outer - inner));
       const a0 = Math.random() * Math.PI * 2;
       ctx.strokeStyle = `rgba(0,0,0,${0.15 + Math.random() * 0.35})`;
-      ctx.lineWidth = 1 + Math.random() * 4;
+      ctx.lineWidth = 0.6 + Math.random() * 2.6;
       ctx.beginPath();
-      ctx.arc(c, c, rr, a0, a0 + 0.5 + Math.random() * 2.2);
+      ctx.arc(c, c, rr, a0, a0 + 0.8 + Math.random() * 3.5);
       ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     const disc = new THREE.Mesh(
       // A ring, not a filled circle, so the disc never passes through the hole.
-      new THREE.RingGeometry(radius * 1.2, radius * 2.3, 128, 1),
+      new THREE.RingGeometry(radius * 1.2, radius * 3.2, 128, 1),
       new THREE.MeshBasicMaterial({
         map: tex, transparent: true, depthWrite: false,
         side: THREE.DoubleSide, blending: THREE.AdditiveBlending
@@ -439,31 +439,45 @@ export class SolarSystem {
     mesh.add(disc);
 
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: this._buildGlowTexture(), color: 0xffa040,
+      map: this._buildGlowTexture(), color: 0xd08850, opacity: 0.5,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
     }));
     glow.scale.set(radius * 3.3, radius * 3.3, 1);
     mesh.add(glow);
 
-    // Photon ring: a thin bright halo hugging the edge of the black circle,
-    // always facing the viewer (light bent right around the hole).
+    // Lensed halo: the black hole's gravity bends light from the far side of
+    // the disc up and over it, so a streaky bright ring always wraps the
+    // black circle whichever way you look at it.
+    const hs = 512, hc = hs / 2, HALO = 1.9;       // halo spans 1.0r .. 1.9r
     const rc = document.createElement('canvas');
-    rc.width = rc.height = 256;
+    rc.width = rc.height = hs;
     const rctx = rc.getContext('2d');
-    const rg = rctx.createRadialGradient(128, 128, 96, 128, 128, 122);
+    const r0 = hc / HALO;
+    const rg = rctx.createRadialGradient(hc, hc, r0, hc, hc, hc);
     rg.addColorStop(0, 'rgba(255,255,255,0)');
-    rg.addColorStop(0.18, 'rgba(255,244,214,1)');
-    rg.addColorStop(0.45, 'rgba(255,190,100,0.55)');
-    rg.addColorStop(1, 'rgba(255,120,40,0)');
+    rg.addColorStop(0.03, 'rgba(255,255,255,1)');
+    rg.addColorStop(0.12, 'rgba(255,246,228,0.95)');
+    rg.addColorStop(0.4, 'rgba(255,214,170,0.6)');
+    rg.addColorStop(0.75, 'rgba(230,150,100,0.22)');
+    rg.addColorStop(1, 'rgba(160,80,50,0)');
     rctx.fillStyle = rg;
-    rctx.fillRect(0, 0, 256, 256);
+    rctx.fillRect(0, 0, hs, hs);
+    rctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 90; i++) {
+      const rr = r0 * 1.06 + Math.random() * (hc - r0 * 1.06);
+      const a0 = Math.random() * Math.PI * 2;
+      rctx.strokeStyle = `rgba(0,0,0,${0.12 + Math.random() * 0.4})`;
+      rctx.lineWidth = 0.6 + Math.random() * 2.2;
+      rctx.beginPath();
+      rctx.arc(hc, hc, rr, a0, a0 + 1.5 + Math.random() * 4.5);
+      rctx.stroke();
+    }
     const ringTex = new THREE.CanvasTexture(rc);
     ringTex.colorSpace = THREE.SRGBColorSpace;
     const photon = new THREE.Sprite(new THREE.SpriteMaterial({
       map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
     }));
-    // inner edge of the gradient (96/128 of the half-width) sits on the horizon
-    photon.scale.set(radius * 2 * 128 / 96, radius * 2 * 128 / 96, 1);
+    photon.scale.set(radius * 2 * HALO, radius * 2 * HALO, 1);
     mesh.add(photon);
     return mesh;
   }
@@ -676,7 +690,7 @@ export class SolarSystem {
     entry.object3D.getWorldPosition(target);
     // A black hole is framed from further back so its whole disc is in view.
     const radius = (entry.radius || SUN_RENDER_RADIUS) * (entry.object3D.scale.x || 1) *
-      (isBlackHole(entry.data) ? 2.6 : 1) *
+      (isBlackHole(entry.data) ? 3.3 : 1) *
       // very wide ring systems are framed from further back too
       (entry.data.rings && entry.data.rings.outerKm / entry.data.radiusKm > 3
         ? entry.data.rings.outerKm / entry.data.radiusKm / 1.4 : 1);
