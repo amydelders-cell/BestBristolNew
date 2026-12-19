@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219i';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219j';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219i';
+} from './textures.js?v=20261219j';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -85,7 +85,7 @@ export class SolarSystem {
     this.starfield = buildStarfieldTexture();
     this.scene.background = this.starfield;
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.01, 30000);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.01, 60000);
     this.camera.position.set(0, 35, 90);
 
     // Root group lets us reposition / scale the whole system for AR placement.
@@ -112,7 +112,7 @@ export class SolarSystem {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.02;     // very close-in zoom for tiny dwarfs
-    this.controls.maxDistance = 9000;   // far enough out to reach the parked stars
+    this.controls.maxDistance = 18000;   // far enough out to reach the parked stars
     this.controls.target.set(0, 0, 0);
     this.followTarget = null;             // body the camera is locked onto
   }
@@ -228,9 +228,9 @@ export class SolarSystem {
       : this._distanceMap(data.distanceAU);
     // Stars are sized to real km ratios against the Sun so size comparisons
     // (Sirius A larger, Sirius B tiny) read correctly on screen.
-    const radius = (data.type === 'Star')
-      ? starRenderRadius(data.radiusKm)
-      : this._radiusMap(data.radiusKm);
+    const radius = data.sceneRadiusOverride !== undefined
+      ? data.sceneRadiusOverride
+      : (data.type === 'Star') ? starRenderRadius(data.radiusKm) : this._radiusMap(data.radiusKm);
 
     // Tilt group holds the axial tilt + offset from sun. Its position is
     // updated every frame to trace the body's elliptical orbit (sun at focus).
@@ -372,7 +372,64 @@ export class SolarSystem {
     this._addLabel(data.id, data.name, data.type === 'Dwarf planet' ? 'dwarf' : 'planet');
   }
 
+  // Black hole: a pure black sphere, a hot swirling accretion disc and a halo.
+  _makeBlackHole(data, radius) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 64, 64),
+      new THREE.MeshBasicMaterial({ color: 0x000000 })
+    );
+    mesh.userData.bodyId = data.id;
+
+    const size = 512, c = size / 2;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const ctx = cv.getContext('2d');
+    const inner = 1.2 / 2.3, outer = 1;           // disc spans 1.2r .. 2.3r
+    const g = ctx.createRadialGradient(c, c, c * inner, c, c, c * outer);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.12, 'rgba(255,236,170,0.95)');
+    g.addColorStop(0.4, 'rgba(255,150,50,0.75)');
+    g.addColorStop(0.75, 'rgba(210,60,20,0.4)');
+    g.addColorStop(1, 'rgba(120,20,10,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(c, c, c * outer, 0, Math.PI * 2);
+    ctx.arc(c, c, c * inner, 0, Math.PI * 2, true);
+    ctx.fill();
+    // darker swirl lanes so the spin is visible
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 70; i++) {
+      const rr = c * (inner + Math.random() * (outer - inner));
+      const a0 = Math.random() * Math.PI * 2;
+      ctx.strokeStyle = `rgba(0,0,0,${0.15 + Math.random() * 0.35})`;
+      ctx.lineWidth = 1 + Math.random() * 4;
+      ctx.beginPath();
+      ctx.arc(c, c, rr, a0, a0 + 0.5 + Math.random() * 2.2);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(radius * 2.3, 128),
+      new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, depthWrite: false,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+      })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    mesh.add(disc);
+
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this._buildGlowTexture(), color: 0xffa040,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    glow.scale.set(radius * 3.3, radius * 3.3, 1);
+    mesh.add(glow);
+    return mesh;
+  }
+
   _makeBodyMesh(data, radius) {
+    if (data.type === 'Black hole') return this._makeBlackHole(data, radius);
     let mat;
     if (data.type === 'Star') {
       // Stars are self-luminous, so an unlit bright material gives the right
@@ -577,7 +634,9 @@ export class SolarSystem {
     if (!entry) return;
     const target = new THREE.Vector3();
     entry.object3D.getWorldPosition(target);
-    const radius = (entry.radius || SUN_RENDER_RADIUS) * (entry.object3D.scale.x || 1);
+    // A black hole is framed from further back so its whole disc is in view.
+    const radius = (entry.radius || SUN_RENDER_RADIUS) * (entry.object3D.scale.x || 1) *
+      (entry.data.type === 'Black hole' ? 2.6 : 1);
     // Frame the body so it nearly fills the viewport (~50° angular size).
     // Distance ≈ 2.2 × radius, with a small upward tilt for a 3/4 view.
     const offset = new THREE.Vector3(0, radius * 0.6, radius * 2.2);
@@ -635,7 +694,7 @@ export class SolarSystem {
   setRealSize(v) {
     this.realSize = v;
     for (const [id, entry] of this.bodies) {
-      if (id === 'sun' || entry.isMoon || entry.data.type === 'Star') continue;
+      if (id === 'sun' || entry.isMoon || entry.data.type === 'Star' || entry.data.sceneRadiusOverride !== undefined) continue;
       const newR = v ? this._realRadiusMap(entry.data.radiusKm) : this._radiusMap(entry.data.radiusKm);
       const newD = entry.data.sceneDistanceOverride !== undefined
         ? entry.data.sceneDistanceOverride

@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261219i';
-import { allBodies, SUN } from './data.js?v=20261219i';
+import { SolarSystem } from './scene.js?v=20261219j';
+import { allBodies, SUN } from './data.js?v=20261219j';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
