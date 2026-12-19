@@ -707,7 +707,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 1191000,   // 1.711 R☉ — real km, used for scale against our Sun
     distanceAU: 200,     // nominal — really 8.6 light-years away
-    sceneDistanceOverride: 130, // parked just outside the planet orbits
+    sceneDistanceOverride: 350,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,    // effectively stationary — not actually in solar orbit
@@ -736,7 +736,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 531803760,   // ~764 R☉ — a red supergiant (actual size varies as it pulsates)
     distanceAU: 1500,      // nominal — really ~642 light-years away
-    sceneDistanceOverride: 1200, // the outermost parked star, with room for Betelgeuse B to orbit it
+    sceneDistanceOverride: 1600,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -766,7 +766,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 54800000,    // ~79 R☉ — a blue supergiant
     distanceAU: 1200,      // nominal — really ~860 light-years away
-    sceneDistanceOverride: 680,
+    sceneDistanceOverride: 1020,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -808,7 +808,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 632970000,   // ~909 R☉ (recent estimate; older figures ran to ~1,700 R☉)
     distanceAU: 2000,      // nominal — really about 5,900 light-years away
-    sceneDistanceOverride: 1900, // the outermost parked star
+    sceneDistanceOverride: 2350,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -824,7 +824,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 988800000,   // ~1,420 R☉ — a red hypergiant
     distanceAU: 2500,      // nominal — really about 3,900 light-years away
-    sceneDistanceOverride: 2750, // the outermost parked star
+    sceneDistanceOverride: 3250,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -840,7 +840,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 1497000000,  // ~2,150 R☉ — the largest estimate for any known star (uncertain)
     distanceAU: 3000,      // nominal — really about 19,000 light-years away
-    sceneDistanceOverride: 3950, // the outermost parked star
+    sceneDistanceOverride: 4550,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -856,7 +856,7 @@ export const DWARF_PLANETS = [
     type: 'Black hole',
     radiusKm: 195000000000, // event horizon ~1,300 AU for ~66 billion solar masses
     distanceAU: 5000,       // nominal — really about 10 billion light-years away
-    sceneDistanceOverride: 7200,
+    sceneDistanceOverride: 8000,
     sceneRadiusOverride: 950, // bigger than every star here, but vastly shrunk from true scale
     eccentricity: 0,
     inclinationDeg: 0,
@@ -873,7 +873,7 @@ export const DWARF_PLANETS = [
     type: 'Black hole',
     radiusKm: 12700000,     // event horizon — about 18 times the Sun's radius
     distanceAU: 600,        // nominal — really about 26,700 light-years away
-    sceneDistanceOverride: 412,
+    sceneDistanceOverride: 700,
     sceneRadiusOverride: 30, // on the same scale as the stars here
     eccentricity: 0,
     inclinationDeg: 0,
@@ -890,7 +890,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 668000,       // ~0.96 R☉ — a little smaller than the Sun
     distanceAU: 700,        // nominal — really about 434 light-years away
-    sceneDistanceOverride: 100, // parked just outside the planet orbits
+    sceneDistanceOverride: 290,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
@@ -919,12 +919,43 @@ export const DWARF_PLANETS = [
     ]
   },
   {
+    id: 'kepler37',
+    name: 'Kepler-37',
+    type: 'Star',
+    radiusKm: 548000,       // ~0.79 R☉ — a bit smaller than the Sun
+    distanceAU: 650,        // nominal — really about 209 light-years away
+    sceneDistanceOverride: 230,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 29 * 24,
+    tiltDeg: 0,
+    color: 0xffdca8,        // yellow-orange (spectral class G8, ~5,400 K)
+    description:
+      'A quiet, Sun-like star about 209 light-years away in the constellation Lyra, a little smaller and cooler than our Sun and around 6 billion years old. NASA\'s Kepler space telescope watched it dim very slightly, over and over, as planets crossed in front of it. It has at least three planets, all packed closer to their star than Mercury is to the Sun. The innermost, Kepler-37b, is shown here.',
+    moons: [
+      {
+        id: 'kepler37b', name: 'Kepler-37b', type: 'Exoplanet',
+        radiusKm: 1930,           // ~0.3 Earth radii — only slightly bigger than our Moon
+        distanceKm: 15000000,     // ~0.1 AU
+        orbitRadii: 4,
+        orbitalDays: 13.37,
+        rotationHours: 13.37 * 24, // probably tidally locked
+        tiltDeg: 0,
+        color: 0x9a938a,
+        surface: 'moon',
+        description:
+          'When it was announced in 2013 this was the smallest planet ever found around a star like the Sun: only slightly bigger than our Moon and smaller than Mercury. It whips around Kepler-37 every 13 days at a tenth of Earth\'s distance from the Sun, so its surface is baked to around 400 °C, hot enough to melt lead. It is almost certainly a bare, airless ball of rock, far too small and too hot to hold on to an atmosphere or water. Spotting something this tiny from 209 light-years away was a remarkable feat.'
+      }
+    ]
+  },
+  {
     id: 'pollux',
     name: 'Pollux',
     type: 'Star',
     radiusKm: 6267060,     // ~9 R☉ — an orange giant (class K0 III)
     distanceAU: 450,       // nominal — really ~34 light-years away
-    sceneDistanceOverride: 270, // parked outside the planet orbits
+    sceneDistanceOverride: 520,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -955,7 +986,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 107280,      // 0.1542 R☉ — a tiny red dwarf
     distanceAU: 320,       // nominal — really 4.246 light-years away
-    sceneDistanceOverride: 165, // parked just outside the planet orbits
+    sceneDistanceOverride: 400,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219m';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219n';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219m';
+} from './textures.js?v=20261219n';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -18,7 +18,7 @@ import {
 //
 // Units: 1 scene unit ≈ 1 metre when in AR (we then re-scale the whole root group).
 
-const SCENE_RADIUS = 80;        // overall extent of the system in scene units (compressed)
+const SCENE_RADIUS = 130;        // overall extent of the system in scene units (compressed)
 const SUN_RENDER_RADIUS = 3.2;
 const SUN_RADIUS_KM = 696340;
 const BUMP_SCALE = 2.5;
@@ -86,7 +86,7 @@ export class SolarSystem {
     this.scene.background = this.starfield;
 
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.01, 60000);
-    this.camera.position.set(0, 35, 90);
+    this.camera.position.set(0, 55, 150);
 
     // Root group lets us reposition / scale the whole system for AR placement.
     this.root = new THREE.Group();
@@ -253,7 +253,11 @@ export class SolarSystem {
     // around Y, plus optional inclination (tilt relative to the ecliptic)
     // around X. Applying them to orbitGroup makes the orbit line and the
     // body's position math both inherit the tilt automatically.
-    const perihelionRot = Math.random() * Math.PI * 2;
+    // Hand-parked bodies are fanned evenly around the Sun instead of at random,
+    // so they never bunch up on one side.
+    const parked = data.sceneDistanceOverride !== undefined;
+    if (parked) this._parkCount = (this._parkCount || 0) + 1;
+    const perihelionRot = parked ? this._parkCount * 2.39996 : Math.random() * Math.PI * 2;
     const inclination = THREE.MathUtils.degToRad(data.inclinationDeg || 0);
     orbitGroup.rotation.y = perihelionRot;
     orbitGroup.rotation.x = inclination;
@@ -275,7 +279,7 @@ export class SolarSystem {
       eccentricity: data.eccentricity || 0,
       perihelionRot,            // kept for reference (used when rebuilding)
       inclination,
-      angle: Math.random() * Math.PI * 2, // true anomaly
+      angle: parked ? 0 : Math.random() * Math.PI * 2, // true anomaly
       moons: []
     };
 
@@ -690,7 +694,7 @@ export class SolarSystem {
 
   resetView() {
     this.followTarget = null;
-    this._tweenCamera(new THREE.Vector3(0, 35, 90), new THREE.Vector3(0, 0, 0));
+    this._tweenCamera(new THREE.Vector3(0, 55, 150), new THREE.Vector3(0, 0, 0));
   }
 
   // ---- Toggles -------------------------------------------------------------
@@ -765,6 +769,8 @@ export class SolarSystem {
     }
     const f = this._fate;
     f.mode = mode;
+    // The red giant grows until its surface lies between Venus and Earth.
+    f.giant = (this.bodies.get('venus').distance + this.bodies.get('earth').distance) / 2 / SUN_RENDER_RADIUS;
     f.t = 0;
     // Start every run from the ordinary Sun.
     sun.mesh.scale.setScalar(1);
@@ -810,7 +816,7 @@ export class SolarSystem {
     if (f.mode === 'redgiant') {
       // 14 s swell to ~5× — enough to swallow Mercury and Venus and stop just short of Earth.
       const k = ease(t / 14);
-      const scale = 1 + 4.2 * k + (k >= 1 ? Math.sin(t * 0.8) * 0.04 : 0); // slow pulsing once swollen
+      const scale = 1 + (f.giant - 1) * k + (k >= 1 ? Math.sin(t * 0.8) * 0.04 : 0); // slow pulsing once swollen
       sun.mesh.scale.setScalar(scale);
       sun.mesh.material.color.copy(white).lerp(new THREE.Color(1.0, 0.36, 0.2), k);
       f.glow.material.color.set(0xffb040).lerp(new THREE.Color(0xff4a1c), k);
@@ -828,7 +834,7 @@ export class SolarSystem {
       const red = new THREE.Color(1.0, 0.36, 0.2);
       if (t < T_GIANT) {
         const k = ease(t / T_GIANT);
-        const scale = 1 + 4.2 * k;
+        const scale = 1 + (f.giant - 1) * k;
         sun.mesh.scale.setScalar(scale);
         sun.mesh.material.color.copy(white).lerp(red, k);
         f.glow.material.color.set(0xffb040).lerp(new THREE.Color(0xff4a1c), k);
@@ -838,17 +844,17 @@ export class SolarSystem {
       } else {
         const b = t - T_GIANT;
         const k = ease(b / (T_SHRUNK - T_GIANT));
-        sun.mesh.scale.setScalar(5.2 - 5.1 * k);
+        sun.mesh.scale.setScalar(f.giant - (f.giant - 0.1) * k);
         sun.mesh.material.color.copy(red).lerp(new THREE.Color(0xeef4ff), k);
         f.glow.material.color.set(0xff4a1c).lerp(new THREE.Color(0xcfe0ff), k);
         f.glow.scale.setScalar(SUN_RENDER_RADIUS * (3.2 + 9 * k));
         this.sunLight.color.set(0xff7a4a).lerp(new THREE.Color(0xdfe8ff), k);
         this.sunLight.intensity = 3.4 - 2.4 * k;
-        const r = Math.min(64, SUN_RENDER_RADIUS * 5.2 + b * 5);
+        const r = Math.min(SUN_RENDER_RADIUS * f.giant + 48, SUN_RENDER_RADIUS * f.giant + b * 5);
         f.shell.visible = true;
         f.shell.material.color.set(0x58e0c0);
         f.shell.scale.setScalar(r);
-        f.shell.material.opacity = 0.1 + 0.16 * (1 - r / 64);
+        f.shell.material.opacity = 0.12;
         f.clouds.forEach((c, i) => {
           c.visible = true;
           c.scale.setScalar(r * (i ? 1.4 : 1.9));
