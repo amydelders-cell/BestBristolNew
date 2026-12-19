@@ -858,8 +858,6 @@ export const DWARF_PLANETS = [
     distanceAU: 5000,       // nominal — really about 10 billion light-years away
     sceneDistanceOverride: 8000,
     sceneRadiusOverride: 950, // bigger than every star here, but vastly shrunk from true scale
-    discColor: 0xffc890,     // a quasar: deep fiery gold
-    jets: { length: 5, color: 0xffe2b0 },
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
@@ -1056,8 +1054,6 @@ export const DWARF_PLANETS = [
     distanceAU: 650,        // nominal — really about 290 million light-years away
     sceneDistanceOverride: 610,
     sceneRadiusOverride: 8,
-    discColor: 0xd9c2ff,     // pale violet-white, between the blue stellar and golden giant discs
-    glowColor: 0x8a68d8,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
@@ -1075,7 +1071,6 @@ export const DWARF_PLANETS = [
     distanceAU: 9000,       // nominal — really about 55 million light-years away
     sceneDistanceOverride: 13500,
     sceneRadiusOverride: 420, // shrunk; really about 1,500 times wider than Sagittarius A*
-    jets: { length: 9, color: 0xa8c8ff },
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
