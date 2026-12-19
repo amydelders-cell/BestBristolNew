@@ -766,7 +766,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 54800000,    // ~79 R☉ — a blue supergiant
     distanceAU: 1200,      // nominal — really ~860 light-years away
-    sceneDistanceOverride: 600,
+    sceneDistanceOverride: 680,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -866,6 +866,23 @@ export const DWARF_PLANETS = [
     color: 0x000000,
     description:
       'One of the most massive black holes ever found: an "ultramassive" black hole of around 66 billion times the mass of the Sun (some newer estimates say about 40 billion). It sits at the heart of a quasar more than 10 billion light-years away, so we see it as it was when the Universe was young. The black part is the event horizon, the edge beyond which nothing, not even light, can escape; it is about 1,300 AU in radius, wide enough to swallow our whole Solar System more than thirty times over. The black hole itself gives off no light. The glow comes from a disc of gas spiralling in, heated to millions of degrees, which makes TON 618 shine as brightly as 140 trillion Suns. Hugely shrunk in this view: at true scale it would be hundreds of times wider than Stephenson 2-18.'
+  },
+  {
+    id: 'sagittariusA',
+    name: 'Sagittarius A*',
+    type: 'Black hole',
+    radiusKm: 12700000,     // event horizon — about 18 times the Sun's radius
+    distanceAU: 600,        // nominal — really about 26,700 light-years away
+    sceneDistanceOverride: 412,
+    sceneRadiusOverride: 30, // on the same scale as the stars here
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 24 * 60,
+    tiltDeg: 25,
+    color: 0x000000,
+    description:
+      'The supermassive black hole at the very centre of our own galaxy, the Milky Way, about 26,700 light-years away in the direction of the constellation Sagittarius. Its name is said "Sagittarius A-star". It has the mass of about 4.3 million Suns squeezed into a region only about 18 times the Sun\'s width, so it is far smaller than giant stars like Rigel or Betelgeuse, and tiny next to TON 618, which is around 15,000 times heavier. Everything in the Milky Way, including our Sun, orbits around it; one lap takes the Sun about 230 million years. Astronomers proved it was there by watching stars whip around an invisible point, work that won the 2020 Nobel Prize, and in 2022 the Event Horizon Telescope took the first picture of its glowing ring.'
   },
   {
     id: 'pollux',
