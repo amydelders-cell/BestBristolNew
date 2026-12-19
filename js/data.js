@@ -858,6 +858,8 @@ export const DWARF_PLANETS = [
     distanceAU: 5000,       // nominal — really about 10 billion light-years away
     sceneDistanceOverride: 8000,
     sceneRadiusOverride: 950, // bigger than every star here, but vastly shrunk from true scale
+    discColor: 0xffc890,     // a quasar: deep fiery gold
+    jets: { length: 5, color: 0xffe2b0 },
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
@@ -1018,6 +1020,9 @@ export const DWARF_PLANETS = [
     distanceAU: 500,        // nominal — really about 7,200 light-years away
     sceneDistanceOverride: 460,
     sceneRadiusOverride: 1.5, // hugely enlarged so it can be seen at all
+    discColor: 0x8fbcff,     // blue-white: the hottest kind of disc, shining in X-rays
+    glowColor: 0x4f7fe0,
+    jets: { length: 9, color: 0x9fc4ff },
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
@@ -1025,12 +1030,13 @@ export const DWARF_PLANETS = [
     tiltDeg: 20,
     color: 0x000000,
     description:
-      'A stellar black hole: the kind made when a very big star runs out of fuel and its core collapses. Cygnus X-1 was the first black hole ever identified, in the early 1970s, because it gives off powerful X-rays. It has about 21 times the mass of the Sun crushed into a ball only about 126 km across, small enough to fit inside a big city region, and it spins hundreds of times every second. It is locked in a 5.6-day orbit with a huge blue star, and gas pulled off that star swirls into a hot disc around the black hole, which is where the X-rays come from. Stephen Hawking famously bet that it was not a black hole, and lost. It is drawn far bigger than true scale here: really it would be an invisible speck next to its star.',
+      'A stellar black hole: the kind made when a very big star runs out of fuel and its core collapses. Cygnus X-1 was the first black hole ever identified, in the early 1970s, because it gives off powerful X-rays. It has about 21 times the mass of the Sun crushed into a ball only about 126 km across, small enough to fit inside a big city region, and it spins hundreds of times every second. It is locked in a 5.6-day orbit with a huge blue star, and gas pulled off that star swirls into a hot disc around the black hole, which is where the X-rays come from. Because it is so small, its disc is far hotter than the discs around giant black holes, so it is shown blue-white here, with the stream of gas from its star and the twin jets it shoots out from its poles. Stephen Hawking famously bet that it was not a black hole, and lost. It is drawn far bigger than true scale here: really it would be an invisible speck next to its star.',
     moons: [
       {
         id: 'hde226868', name: 'HDE 226868', type: 'Star',
         radiusKm: 15600000,       // ~22 R☉ blue supergiant
         sceneRadiusOverride: 9,
+        gasStream: 0x9fc4ff,
         distanceKm: 30000000,     // ~0.2 AU
         orbitRadii: 14,
         orbitalDays: 5.6,
@@ -1050,6 +1056,8 @@ export const DWARF_PLANETS = [
     distanceAU: 650,        // nominal — really about 290 million light-years away
     sceneDistanceOverride: 610,
     sceneRadiusOverride: 8,
+    discColor: 0xd9c2ff,     // pale violet-white, between the blue stellar and golden giant discs
+    glowColor: 0x8a68d8,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
@@ -1067,6 +1075,7 @@ export const DWARF_PLANETS = [
     distanceAU: 9000,       // nominal — really about 55 million light-years away
     sceneDistanceOverride: 13500,
     sceneRadiusOverride: 420, // shrunk; really about 1,500 times wider than Sagittarius A*
+    jets: { length: 9, color: 0xa8c8ff },
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit

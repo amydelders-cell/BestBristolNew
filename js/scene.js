@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219p';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219q';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219p';
+} from './textures.js?v=20261219q';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -328,6 +328,26 @@ export class SolarSystem {
           ));
         }
 
+        // A companion star losing gas to its black hole: a glowing stream
+        // curving from the star's surface into the edge of the disc.
+        if (m.gasStream) {
+          const d = moonDistance, x0 = d - moonRadius * 0.95, rd = radius * 3.0;
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(x0, 0, 0),
+            new THREE.Vector3(x0 * 0.72, 0, -rd * 0.35),
+            new THREE.Vector3(x0 * 0.45, 0, -rd * 0.7),
+            new THREE.Vector3(x0 * 0.2, 0, -rd * 0.95),
+            new THREE.Vector3(0, 0, -rd * 0.85)
+          ]);
+          moonGroup.add(new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 48, radius * 0.3, 10, false),
+            new THREE.MeshBasicMaterial({
+              color: m.gasStream, transparent: true, opacity: 0.55,
+              depthWrite: false, blending: THREE.AdditiveBlending
+            })
+          ));
+        }
+
         // Subtle orbit ring around parent
         const moonOrbit = this._makeOrbitLine(moonDistance, 0, 0x6688aa, 0.25);
         tiltGroup.add(moonOrbit);
@@ -397,6 +417,9 @@ export class SolarSystem {
       new THREE.MeshBasicMaterial({ color: 0x000000 })
     );
     mesh.userData.bodyId = data.id;
+    // Each kind of black hole gets its own disc colour: the smaller the
+    // hole, the hotter (bluer) the gas swirling into it.
+    const tint = data.discColor ?? 0xffffff;
 
     const size = 512, c = size / 2;
     const cv = document.createElement('canvas');
@@ -431,7 +454,7 @@ export class SolarSystem {
       // A ring, not a filled circle, so the disc never passes through the hole.
       new THREE.RingGeometry(radius * 1.2, radius * 3.2, 128, 1),
       new THREE.MeshBasicMaterial({
-        map: tex, transparent: true, depthWrite: false,
+        map: tex, color: tint, transparent: true, depthWrite: false,
         side: THREE.DoubleSide, blending: THREE.AdditiveBlending
       })
     );
@@ -439,7 +462,7 @@ export class SolarSystem {
     mesh.add(disc);
 
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: this._buildGlowTexture(), color: 0xd08850, opacity: 0.5,
+      map: this._buildGlowTexture(), color: data.glowColor ?? 0xd08850, opacity: 0.5,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
     }));
     glow.scale.set(radius * 3.3, radius * 3.3, 1);
@@ -475,10 +498,38 @@ export class SolarSystem {
     const ringTex = new THREE.CanvasTexture(rc);
     ringTex.colorSpace = THREE.SRGBColorSpace;
     const photon = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+      map: ringTex, color: tint, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
     }));
     photon.scale.set(radius * 2 * HALO, radius * 2 * HALO, 1);
     mesh.add(photon);
+
+    // Jets: twin beams shot out along the spin axis, above and below the disc.
+    if (data.jets) {
+      const jc = document.createElement('canvas');
+      jc.width = 8; jc.height = 128;
+      const jx = jc.getContext('2d');
+      const jg = jx.createLinearGradient(0, 0, 0, 128);   // top of canvas = tip at the hole
+      jg.addColorStop(0, 'rgba(255,255,255,1)');
+      jg.addColorStop(0.25, 'rgba(255,255,255,0.6)');
+      jg.addColorStop(1, 'rgba(255,255,255,0)');
+      jx.fillStyle = jg;
+      jx.fillRect(0, 0, 8, 128);
+      const jetTex = new THREE.CanvasTexture(jc);
+      const len = radius * (data.jets.length ?? 7);
+      for (const dir of [1, -1]) {
+        const jet = new THREE.Mesh(
+          new THREE.ConeGeometry(len * 0.09, len, 32, 1, true),
+          new THREE.MeshBasicMaterial({
+            map: jetTex, color: data.jets.color ?? 0xbfd8ff, transparent: true, opacity: 0.8,
+            depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+          })
+        );
+        // point the cone's tip at the hole and stand it on the pole
+        jet.rotation.x = dir === 1 ? Math.PI : 0;
+        jet.position.y = dir * (radius * 0.9 + len / 2);
+        mesh.add(jet);
+      }
+    }
     return mesh;
   }
 
