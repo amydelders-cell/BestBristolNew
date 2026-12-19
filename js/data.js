@@ -885,24 +885,38 @@ export const DWARF_PLANETS = [
       'The supermassive black hole at the very centre of our own galaxy, the Milky Way, about 26,700 light-years away in the direction of the constellation Sagittarius. Its name is said "Sagittarius A-star". It has the mass of about 4.3 million Suns squeezed into a region only about 18 times the Sun\'s width, so it is far smaller than giant stars like Rigel or Betelgeuse, and tiny next to TON 618, which is around 15,000 times heavier. Everything in the Milky Way, including our Sun, orbits around it; one lap takes the Sun about 230 million years. Astronomers proved it was there by watching stars whip around an invisible point, work that won the 2020 Nobel Prize, and in 2022 the Event Horizon Telescope took the first picture of its glowing ring.'
   },
   {
-    id: 'j1407b',
-    name: 'J1407b',
-    type: 'Ringed exoplanet',
-    radiusKm: 75000,        // unknown — assumed roughly Jupiter-sized
+    id: 'v1400Centauri',
+    name: 'V1400 Centauri',
+    type: 'Star',
+    radiusKm: 668000,       // ~0.96 R☉ — a little smaller than the Sun
     distanceAU: 700,        // nominal — really about 434 light-years away
     sceneDistanceOverride: 100, // parked just outside the planet orbits
-    sceneRadiusOverride: 2.5,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
-    rotationHours: 12,
-    tiltDeg: 22,
-    color: 0xb08a5a,
-    surface: 'jupiter',
-    // Real rings reach ~90 million km; drawn at 6.5 planet-widths so they fit the view.
-    rings: { innerKm: 130000, outerKm: 487500, color: 0xd8c4a0, opacity: 0.8 },
+    rotationHours: 3.2 * 24, // spins once every 3.2 days
+    tiltDeg: 0,
+    color: 0xffb070,        // orange (spectral class K5, ~4,400 K)
     description:
-      'Nicknamed the "Super Saturn". In 2007 the young star V1400 Centauri, about 434 light-years away, flickered and dimmed for 56 days as something enormous passed in front of it. Astronomers worked out that it was a huge system of more than 30 rings around an unseen object, J1407b, thought to be a giant planet or brown dwarf many times heavier than Jupiter. The rings stretch about 90 million km from the centre, roughly 640 times wider than Saturn\'s; swapped for Saturn, they would look far bigger than the full Moon in our sky. A gap in the rings hints that a moon may be forming there. Newer studies suggest J1407b may not orbit that star at all but be drifting freely through space. Its rings are drawn much smaller than true scale here so they fit in view.'
+      'Also called J1407. A very young orange star about 434 light-years away in the constellation Centaurus. It is only around 16 million years old (the Sun is 4,600 million), a little smaller and lighter than the Sun, and still settling down, so it spins quickly, once every 3.2 days. In 2007 its light flickered and faded for 56 days as the giant ring system of J1407b, the "Super Saturn", passed in front of it. That long, complicated eclipse is how the rings were discovered.',
+    moons: [
+      {
+        id: 'j1407b', name: 'J1407b', type: 'Ringed exoplanet',
+        radiusKm: 75000,          // unknown — assumed roughly Jupiter-sized
+        distanceKm: 583000000,    // ~3.9 AU (uncertain)
+        orbitRadii: 5,
+        sceneRadiusOverride: 1.2,
+        orbitalDays: 4015,        // roughly 11 years (estimates range from 3.5 to 14)
+        rotationHours: 12,
+        tiltDeg: 22,
+        color: 0xb08a5a,
+        surface: 'jupiter',
+        // Real rings reach ~90 million km; drawn at 6.5 planet-widths so they fit the view.
+        rings: { innerKm: 130000, outerKm: 487500, color: 0xd8c4a0, opacity: 0.8 },
+        description:
+          'Nicknamed the "Super Saturn". In 2007 the young star V1400 Centauri, about 434 light-years away, flickered and dimmed for 56 days as something enormous passed in front of it. Astronomers worked out that it was a huge system of more than 30 rings around an unseen object, J1407b, thought to be a giant planet or brown dwarf many times heavier than Jupiter. The rings stretch about 90 million km from the centre, roughly 640 times wider than Saturn\'s; swapped for Saturn, they would look far bigger than the full Moon in our sky. A gap in the rings hints that a moon may be forming there. Newer studies suggest J1407b may not orbit that star at all but be drifting freely through space. Its rings are drawn much smaller than true scale here so they fit in view.'
+      }
+    ]
   },
   {
     id: 'pollux',

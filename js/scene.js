@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219l';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219m';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219l';
+} from './textures.js?v=20261219m';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -288,7 +288,9 @@ export class SolarSystem {
         // Stars-as-companions (e.g. Sirius B) keep real km ratios against
         // our Sun. Regular moons use the log-based scaling so tiny ones
         // (Phobos, Deimos, Styx…) still register visually.
-        const moonRadius = (m.type === 'Star')
+        const moonRadius = m.sceneRadiusOverride !== undefined
+          ? m.sceneRadiusOverride
+          : (m.type === 'Star')
           ? starRenderRadius(m.radiusKm)
           : THREE.MathUtils.clamp(
               MOON_RADIUS_RANGE[0] + (Math.log(m.radiusKm + 1) / Math.log(1737)) *
@@ -309,6 +311,13 @@ export class SolarSystem {
         moonGroup.add(moonTilt);
         const moonMesh = this._makeBodyMesh(m, moonRadius);
         moonTilt.add(moonMesh);
+        if (m.rings) {
+          moonTilt.add(this._makeRing(
+            moonRadius * (m.rings.innerKm / m.radiusKm),
+            moonRadius * (m.rings.outerKm / m.radiusKm),
+            m.rings
+          ));
+        }
 
         // Subtle orbit ring around parent
         const moonOrbit = this._makeOrbitLine(moonDistance, 0, 0x6688aa, 0.25);

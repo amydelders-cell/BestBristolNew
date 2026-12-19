@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261219l';
-import { allBodies, SUN } from './data.js?v=20261219l';
+import { SolarSystem } from './scene.js?v=20261219m';
+import { allBodies, SUN } from './data.js?v=20261219m';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -86,9 +86,10 @@ fateButtons.forEach((btn) => btn.addEventListener('click', () => {
 const jump = document.getElementById('jump');
 const flat = allBodies();
 // One flat alphabetical list, no groups. Parent planet shown after moon names.
+const parentName = (b) => (flat.find((x) => x.id === b.parent) || {}).name || b.parent;
 const items = flat.map(b => ({
   id: b.id,
-  label: b.name + (b.parent ? ` — moon of ${b.parent}` : ''),
+  label: b.name + (b.parent ? ` — ${b.type === 'Moon' ? 'moon of' : 'orbits'} ${parentName(b)}` : ''),
   sort: b.name.toLowerCase()
 })).sort((a, b) => a.sort.localeCompare(b.sort));
 for (const it of items) {
@@ -120,7 +121,7 @@ function showInfo(id) {
   const stats = [];
   if (data.radiusKm) stats.push(['Radius', `${data.radiusKm.toLocaleString()} km`]);
   if (data.distanceAU) stats.push(['Distance from Sun', `${data.distanceAU.toFixed(2)} AU`]);
-  if (data.distanceKm && data.parent) stats.push([`Distance from ${data.parent}`, `${data.distanceKm.toLocaleString()} km`]);
+  if (data.distanceKm && data.parent) stats.push([`Distance from ${parentName(data)}`, `${data.distanceKm.toLocaleString()} km`]);
   if (data.orbitalDays && data.orbitalDays < 1e9) {
     const d = Math.abs(data.orbitalDays);
     stats.push(['Orbital period', d > 365 ? `${(d / 365.25).toFixed(2)} years` : `${d.toFixed(2)} days`]);
