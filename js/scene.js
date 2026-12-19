@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219b';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219c';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219b';
+} from './textures.js?v=20261219c';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -22,6 +22,12 @@ const SCENE_RADIUS = 80;        // overall extent of the system in scene units (
 const SUN_RENDER_RADIUS = 3.2;
 const SUN_RADIUS_KM = 696340;
 const BUMP_SCALE = 2.5;
+
+// True only if the object and all its ancestors are visible.
+function shown(obj) {
+  for (let o = obj; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
 
 // Stars keep their true size ratio to the Sun up to 10 solar radii. Beyond
 // that the growth is compressed, so supergiants stay enormous but navigable.
@@ -498,6 +504,7 @@ export class SolarSystem {
     for (const [id, entry] of this.bodies) {
       const el = this.labelEls.get(id);
       if (!el) continue;
+      if (!shown(entry.object3D)) { el.style.display = 'none'; continue; }
       entry.object3D.getWorldPosition(v);
       const distToCam = v.distanceTo(camPos);
       // Hide moon labels when the system is zoomed out
@@ -520,7 +527,7 @@ export class SolarSystem {
     this.raycaster.setFromCamera(this.pointer, this.camera);
 
     const targets = [];
-    for (const entry of this.bodies.values()) targets.push(entry.object3D);
+    for (const entry of this.bodies.values()) if (shown(entry.object3D)) targets.push(entry.object3D);
     const hits = this.raycaster.intersectObjects(targets, true);
     if (hits.length) {
       let obj = hits[0].object;
@@ -538,6 +545,7 @@ export class SolarSystem {
     let bestScore = Infinity;
     const tmp = new THREE.Vector3();
     for (const [id, entry] of this.bodies) {
+      if (!shown(entry.object3D)) continue;
       entry.object3D.getWorldPosition(tmp);
       // Distance from world point to ray
       const d = this.raycaster.ray.distanceToPoint(tmp);
@@ -653,6 +661,129 @@ export class SolarSystem {
   }
   setTimeScale(v) { this.timeScale = v; }
 
+  // ---- Sun's fate ----------------------------------------------------------
+  // 'normal' restores everything; 'redgiant' and 'supernova' play out in
+  // real seconds, independent of the time-speed slider.
+
+  setSunFate(mode) {
+    const sun = this.bodies.get('sun');
+    if (!this._fate) {
+      const shell = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 48, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0xbfe0ff, transparent: true, opacity: 0, depthWrite: false,
+          blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        })
+      );
+      shell.visible = false;
+      this.root.add(shell);
+      const clouds = [0xff5fa8, 0x6f8dff].map((color) => {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: this._buildGlowTexture(), color, transparent: true, opacity: 0,
+          depthWrite: false, blending: THREE.AdditiveBlending
+        }));
+        sp.visible = false;
+        this.root.add(sp);
+        return sp;
+      });
+      const flash = document.createElement('div');
+      flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50;';
+      document.body.appendChild(flash);
+      this._fate = { shell, clouds, flash, glow: sun.mesh.children.find((c) => c.isSprite) };
+    }
+    const f = this._fate;
+    f.mode = mode;
+    f.t = 0;
+    // Start every run from the ordinary Sun.
+    sun.mesh.scale.setScalar(1);
+    sun.mesh.material.color.set(0xffffff);
+    f.glow.material.color.set(0xffb040);
+    f.glow.scale.setScalar(SUN_RENDER_RADIUS * 3.2);
+    this.sunLight.color.set(0xfff1c2);
+    this.sunLight.intensity = 2.6;
+    f.shell.visible = false;
+    f.clouds.forEach((c) => { c.visible = false; });
+    f.flash.style.opacity = '0';
+    for (const [id, entry] of this.bodies) {
+      if (id === 'sun' || entry.isMoon) continue;
+      entry.tiltGroup.visible = true;
+      if (entry.orbitLine) entry.orbitLine.visible = this.showOrbits;
+    }
+  }
+
+  // Hide every planet-field body the Sun (or blast wave) has reached.
+  _consumeWithin(radius) {
+    for (const [id, entry] of this.bodies) {
+      if (id === 'sun' || entry.isMoon || entry.data.sceneDistanceOverride !== undefined) continue;
+      if (entry.tiltGroup.visible && entry.tiltGroup.position.length() < radius) {
+        entry.tiltGroup.visible = false;
+        if (entry.orbitLine) entry.orbitLine.visible = false;
+        if (this.followTarget === entry || (this.followTarget && !shown(this.followTarget.object3D))) {
+          this.followTarget = null;
+        }
+      }
+    }
+  }
+
+  _updateSunFate(dt) {
+    const f = this._fate;
+    if (!f || !f.mode || f.mode === 'normal') return;
+    f.t += dt;
+    const t = f.t;
+    const sun = this.bodies.get('sun');
+    const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    const white = new THREE.Color(0xffffff);
+
+    if (f.mode === 'redgiant') {
+      // 14 s swell to ~5× — enough to swallow Mercury and Venus and stop just short of Earth.
+      const k = ease(t / 14);
+      const scale = 1 + 4.2 * k + (k >= 1 ? Math.sin(t * 0.8) * 0.04 : 0); // slow pulsing once swollen
+      sun.mesh.scale.setScalar(scale);
+      sun.mesh.material.color.copy(white).lerp(new THREE.Color(1.0, 0.36, 0.2), k);
+      f.glow.material.color.set(0xffb040).lerp(new THREE.Color(0xff4a1c), k);
+      this.sunLight.color.set(0xfff1c2).lerp(new THREE.Color(0xff7a4a), k);
+      this.sunLight.intensity = 2.6 + 0.8 * k;
+      this._consumeWithin(SUN_RENDER_RADIUS * scale);
+      return;
+    }
+
+    // Supernova: brighten and swell, collapse, flash, blast wave, remnant.
+    const T_COLLAPSE = 3.0, T_BANG = 3.6;
+    if (t < T_COLLAPSE) {
+      const k = ease(t / T_COLLAPSE);
+      sun.mesh.scale.setScalar(1 + 0.7 * k + Math.sin(t * 14) * 0.03 * k);
+      f.glow.material.color.set(0xffb040).lerp(white, k);
+      f.glow.scale.setScalar(SUN_RENDER_RADIUS * (3.2 + 2.5 * k));
+      this.sunLight.intensity = 2.6 + 3 * k;
+    } else if (t < T_BANG) {
+      const k = ease((t - T_COLLAPSE) / (T_BANG - T_COLLAPSE));
+      sun.mesh.scale.setScalar(1.7 - 1.58 * k);
+    } else {
+      const b = t - T_BANG;
+      // what is left: a tiny, hot, blue-white core
+      sun.mesh.scale.setScalar(0.12);
+      sun.mesh.material.color.set(0xcfe2ff);
+      f.glow.material.color.set(0x9fc4ff);
+      f.glow.scale.setScalar(SUN_RENDER_RADIUS * 6);
+      this.sunLight.color.set(0xbfd4ff);
+      this.sunLight.intensity = Math.max(0.6, 5 - b * 0.6);
+      f.flash.style.opacity = String(Math.max(0, 1 - b / 2.5));
+      // blast wave
+      const r = 2 + b * 42;
+      f.shell.visible = r < 520;
+      f.shell.scale.setScalar(r);
+      f.shell.material.opacity = Math.max(0, 0.55 * (1 - r / 520));
+      this._consumeWithin(r);
+      // glowing cloud of debris left behind
+      const grow = ease(b / 9);
+      f.clouds.forEach((c, i) => {
+        c.visible = true;
+        c.scale.setScalar((i ? 120 : 170) * (0.15 + 0.85 * grow));
+        c.material.opacity = 0.28 * Math.min(1, b / 1.5);
+      });
+    }
+  }
+
   // ---- AR ------------------------------------------------------------------
 
   setupAR(arButtonEl) {
@@ -764,6 +895,7 @@ export class SolarSystem {
     // Sun rotation
     const sun = this.bodies.get('sun');
     if (sun) sun.mesh.rotation.y += dt * 0.02;
+    this._updateSunFate(dt);
 
     // Planets / dwarfs / moons
     for (const [id, entry] of this.bodies) {

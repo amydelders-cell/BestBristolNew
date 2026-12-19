@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#000010" />
   <title>AR Solar System</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261219c" />
   <script type="importmap">
     {
       "imports": {
@@ -43,6 +43,15 @@
       <label><input type="checkbox" id="toggle-realsize" /> Real relative sizes</label>
       <label><input type="checkbox" id="toggle-stars" checked /> Starfield</label>
     </div>
+    <div class="row fate">
+      <label>Sun's future</label>
+      <div class="fate-buttons">
+        <button data-fate="normal" class="active">Nothing</button>
+        <button data-fate="redgiant">Red giant</button>
+        <button data-fate="supernova">Supernova</button>
+      </div>
+      <p id="fate-note"></p>
+    </div>
     <div class="row jump">
       <label for="jump">Jump to</label>
       <select id="jump"><option value="">— select body —</option></select>
@@ -61,6 +70,6 @@
     <p>Move your phone slowly to find a flat surface, then tap to place the solar system.</p>
   </div>
 
-  <script type="module" src="js/main.js?v=20261219b"></script>
+  <script type="module" src="js/main.js?v=20261219c"></script>
 </body>
 </html>

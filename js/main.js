@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261219b';
-import { allBodies, SUN } from './data.js?v=20261219b';
+import { SolarSystem } from './scene.js?v=20261219c';
+import { allBodies, SUN } from './data.js?v=20261219c';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -64,6 +64,22 @@ document.getElementById('toggle-labels').addEventListener('change', (e) => sys.s
 document.getElementById('toggle-realsize').addEventListener('change', (e) => sys.setRealSize(e.target.checked));
 document.getElementById('toggle-stars').addEventListener('change', (e) => sys.setStarfield(e.target.checked));
 document.getElementById('reset-view').addEventListener('click', () => sys.resetView());
+
+// --- Sun's future ------------------------------------------------------------
+const fateNotes = {
+  normal: '',
+  redgiant: 'In about 5 billion years the Sun will swell into a red giant, swallowing Mercury and Venus and scorching Earth.',
+  supernova: 'Just pretend! The real Sun is too small to explode — only stars at least 8 times heavier go supernova.'
+};
+const fateButtons = document.querySelectorAll('[data-fate]');
+fateButtons.forEach((btn) => btn.addEventListener('click', () => {
+  const mode = btn.dataset.fate;
+  fateButtons.forEach((b) => b.classList.toggle('active', b === btn));
+  document.getElementById('fate-note').textContent = fateNotes[mode];
+  info.classList.add('hidden');
+  sys.resetView();
+  sys.setSunFate(mode);
+}));
 
 // --- Jump-to dropdown -------------------------------------------------------
 const jump = document.getElementById('jump');
