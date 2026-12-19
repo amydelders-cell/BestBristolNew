@@ -761,8 +761,8 @@ export const DWARF_PLANETS = [
     ]
   },
   {
-    id: 'rigelA',
-    name: 'Rigel A',
+    id: 'rigel',
+    name: 'Rigel',
     type: 'Star',
     radiusKm: 54800000,    // ~79 R☉ — a blue supergiant
     distanceAU: 1200,      // nominal — really ~860 light-years away
@@ -774,19 +774,19 @@ export const DWARF_PLANETS = [
     tiltDeg: 0,
     color: 0xaecbff,       // blue-white (spectral class B8 Ia, ~12,000 K)
     description:
-      'The bright blue-white foot of Orion, about 860 light-years away, and usually the seventh-brightest star in our night sky. Rigel A is a blue supergiant roughly 79× the Sun\'s radius and around 21× its mass, pouring out about 120,000 times the Sun\'s light. It burns its fuel so fast that it is only a few million years old and will end as a supernova. Rigel is really a system of at least four stars: the supergiant, plus a faint group of companions about 2,200 AU away. Its size and its companions\' orbits are compressed in this view.',
+      'The bright blue-white foot of Orion, about 860 light-years away, and usually the seventh-brightest star in our night sky. Rigel is a blue supergiant roughly 79× the Sun\'s radius and around 21× its mass, pouring out about 120,000 times the Sun\'s light. It burns its fuel so fast that it is only a few million years old and will end as a supernova. Rigel is really a system of at least four stars: the supergiant, plus a faint group of companions about 2,200 AU away. Its size and its companions\' orbits are compressed in this view.',
     moons: [
       {
         id: 'rigelB', name: 'Rigel B', type: 'Star',
         radiusKm: 2090000,         // ~3 R☉ (estimate)
-        distanceKm: 329000000000,  // ~2,200 AU from Rigel A
+        distanceKm: 329000000000,  // ~2,200 AU from Rigel
         orbitRadii: 3.0,
         orbitalDays: 9000000,      // roughly 25,000 years (very uncertain)
         rotationHours: 48,
         tiltDeg: 0,
         color: 0xc4d8ff,
         description:
-          'A blue-white companion of Rigel A, about 2,200 AU from the supergiant — over 50 times Pluto\'s distance from the Sun. It is 400 times fainter than Rigel A and sits so close to its glare that it is hard to spot in small telescopes. Rigel B is itself a very tight pair of stars (Ba and Bb) circling each other every 10 days, shown here as one. An orbit around Rigel A would take tens of thousands of years.'
+          'A blue-white companion of Rigel, about 2,200 AU from the supergiant — over 50 times Pluto\'s distance from the Sun. It is 400 times fainter than Rigel and sits so close to its glare that it is hard to spot in small telescopes. Rigel B is itself a very tight pair of stars (Ba and Bb) circling each other every 10 days, shown here as one. An orbit around Rigel would take tens of thousands of years.'
       },
       {
         id: 'rigelC', name: 'Rigel C', type: 'Star',
@@ -798,7 +798,7 @@ export const DWARF_PLANETS = [
         tiltDeg: 0,
         color: 0xd4e2ff,
         description:
-          'Another blue-white star in the Rigel system, slightly smaller than Rigel B. In reality Rigel C orbits Rigel B (the two are about 100 AU apart and take roughly 63 years to circle each other), and the pair together drift around Rigel A. Here it is drawn on its own path around Rigel A so you can tell the stars apart.'
+          'Another blue-white star in the Rigel system, slightly smaller than Rigel B. In reality Rigel C orbits Rigel B (the two are about 100 AU apart and take roughly 63 years to circle each other), and the pair together drift around Rigel. Here it is drawn on its own path around Rigel so you can tell the stars apart.'
       }
     ]
   },
