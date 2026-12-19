@@ -227,3 +227,7 @@ button.primary:hover:not(:disabled) { background: #1f68d4; }
 .fate-buttons button.active { background: #1f68d4; border-color: rgba(120, 180, 255, 0.6); color: #fff; }
 #fate-note { flex-basis: 100%; margin: 0.1rem 0 0; font-size: 0.78rem; color: var(--muted); max-width: 300px; }
 #fate-note:empty { display: none; }
+#sun-fate { margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid rgba(120, 180, 255, 0.18); }
+#sun-fate.hidden { display: none; }
+#sun-fate h3 { margin: 0 0 0.5rem; font-size: 0.9rem; font-weight: 600; }
+#fate-note { margin-top: 0.5rem; max-width: none; }

@@ -653,8 +653,8 @@ export function buildSunTexture() {
     paint(cv, (u, v, lon, lat) => {
       const n = sn(lon, lat, 3, 5) * 0.45 + sn(lon, lat, 14, 4, 1) * 0.55;
       let c = ramp(stops, clamp01(n * 0.9 + 0.12));
-      const spot = sn(lon, lat, 2.5, 3, 2);
-      if (spot > 0.8 && Math.abs(lat) < 0.6) c = mix3(c, [70, 20, 4], Math.min(1, (spot - 0.8) / 0.07) * 0.85);
+      const spot = sn(lon, lat, 7, 3, 2);
+      if (spot > 0.95 && Math.abs(lat) < 0.6) c = mix3(c, [70, 20, 4], Math.min(1, (spot - 0.95) / 0.04) * 0.8);
       return c;
     });
     return toTexture(cv);

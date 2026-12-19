@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261219c';
-import { allBodies, SUN } from './data.js?v=20261219c';
+import { SolarSystem } from './scene.js?v=20261219d';
+import { allBodies, SUN } from './data.js?v=20261219d';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -76,7 +76,6 @@ fateButtons.forEach((btn) => btn.addEventListener('click', () => {
   const mode = btn.dataset.fate;
   fateButtons.forEach((b) => b.classList.toggle('active', b === btn));
   document.getElementById('fate-note').textContent = fateNotes[mode];
-  info.classList.add('hidden');
   sys.resetView();
   sys.setSunFate(mode);
 }));
@@ -137,6 +136,7 @@ function showInfo(id) {
     infoStats.appendChild(dt); infoStats.appendChild(dd);
   }
   infoDesc.textContent = data.description || '';
+  document.getElementById('sun-fate').classList.toggle('hidden', id !== 'sun');
   info.classList.remove('hidden');
 }
 
