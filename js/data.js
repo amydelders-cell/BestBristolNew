@@ -803,6 +803,22 @@ export const DWARF_PLANETS = [
     ]
   },
   {
+    id: 'uyScuti',
+    name: 'UY Scuti',
+    type: 'Star',
+    radiusKm: 632970000,   // ~909 R☉ (recent estimate; older figures ran to ~1,700 R☉)
+    distanceAU: 2000,      // nominal — really about 5,900 light-years away
+    sceneDistanceOverride: 2100, // the outermost parked star
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
+    rotationHours: 40 * 365.25 * 24, // unknown — very slow
+    tiltDeg: 0,
+    color: 0xff5a2e,       // deep red (spectral class M2–M4 Ia, ~3,500 K)
+    description:
+      'A red supergiant in the small constellation Scutum (the Shield), about 5,900 light-years away, and one of the largest stars ever measured. Recent estimates put it at roughly 900× the Sun\'s radius; earlier measurements suggested as much as 1,700×, which made it famous as "the biggest known star". Placed where the Sun is, its surface would reach out past Jupiter\'s orbit. Despite its vast size it holds only about 7–10 times the Sun\'s mass, so it is extremely thin and puffy, and it pulsates, changing brightness over about 740 days. It is too faint to see without a telescope because thick dust lies between us and it. Its size is compressed in this view so you can navigate.'
+  },
+  {
     id: 'pollux',
     name: 'Pollux',
     type: 'Star',
