@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219k';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219l';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219k';
+} from './textures.js?v=20261219l';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -636,7 +636,10 @@ export class SolarSystem {
     entry.object3D.getWorldPosition(target);
     // A black hole is framed from further back so its whole disc is in view.
     const radius = (entry.radius || SUN_RENDER_RADIUS) * (entry.object3D.scale.x || 1) *
-      (entry.data.type === 'Black hole' ? 2.6 : 1);
+      (entry.data.type === 'Black hole' ? 2.6 : 1) *
+      // very wide ring systems are framed from further back too
+      (entry.data.rings && entry.data.rings.outerKm / entry.data.radiusKm > 3
+        ? entry.data.rings.outerKm / entry.data.radiusKm / 1.4 : 1);
     // Frame the body so it nearly fills the viewport (~50° angular size).
     // Distance ≈ 2.2 × radius, with a small upward tilt for a 3/4 view.
     const offset = new THREE.Vector3(0, radius * 0.6, radius * 2.2);
