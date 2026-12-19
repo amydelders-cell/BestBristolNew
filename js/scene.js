@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219r';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219s';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219r';
+} from './textures.js?v=20261219s';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -320,6 +320,7 @@ export class SolarSystem {
         moonGroup.add(moonTilt);
         const moonMesh = this._makeBodyMesh(m, moonRadius);
         moonTilt.add(moonMesh);
+        if (m.fiery) this._addFlames(moonTilt, moonRadius);
         if (m.rings) {
           moonTilt.add(this._makeRing(
             moonRadius * (m.rings.innerKm / m.radiusKm),
@@ -436,6 +437,74 @@ export class SolarSystem {
 
     this.bodies.set(data.id, entry);
     this._addLabel(data.id, data.name, data.type === 'Dwarf planet' ? 'dwarf' : 'planet');
+  }
+
+  // Flames for a scorching planet: a churning fiery shell, a flickering glow
+  // and a tail of gas being blasted off, pointing away from its star (+x).
+  _addFlames(group, r) {
+    const shellTex = buildStarTexture();
+    const mk = (scale, color, opacity) => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(r * scale, 48, 48),
+        new THREE.MeshBasicMaterial({
+          map: shellTex, color, transparent: true, opacity,
+          depthWrite: false, blending: THREE.AdditiveBlending
+        })
+      );
+      group.add(m);
+      return m;
+    };
+    const shells = [mk(1.06, 0xff4a08, 0.3), mk(1.16, 0xff7a18, 0.16)];
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this._buildGlowTexture(), color: 0xff5a10, opacity: 0.55,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    group.add(glow);
+
+    const tc = document.createElement('canvas');
+    tc.width = 64; tc.height = 128;
+    const tx = tc.getContext('2d');
+    const tg = tx.createLinearGradient(0, 128, 0, 0);     // bottom of canvas = wide end at the planet
+    tg.addColorStop(0, 'rgba(255,140,30,0.95)');
+    tg.addColorStop(0.35, 'rgba(240,70,12,0.55)');
+    tg.addColorStop(1, 'rgba(130,15,5,0)');
+    tx.fillStyle = tg;
+    tx.fillRect(0, 0, 64, 128);
+    tx.globalCompositeOperation = 'destination-out';      // ragged streaks, like licking flames
+    for (let i = 0; i < 26; i++) {
+      tx.fillStyle = `rgba(0,0,0,${0.2 + Math.random() * 0.5})`;
+      tx.fillRect(Math.random() * 64, Math.random() * 110, 1 + Math.random() * 2.5, 20 + Math.random() * 70);
+    }
+    const tailTex = new THREE.CanvasTexture(tc);
+    tailTex.wrapS = THREE.RepeatWrapping;
+    tailTex.colorSpace = THREE.SRGBColorSpace;
+    const len = r * 4.5;
+    const tail = new THREE.Mesh(
+      new THREE.ConeGeometry(r * 0.8, len, 32, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: tailTex, transparent: true, opacity: 0.7, depthWrite: false,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+      })
+    );
+    tail.rotation.z = -Math.PI / 2;          // tip pointing along +x, away from the star
+    tail.position.x = len / 2 + r * 0.6;   // starts just behind the planet's edge
+    group.add(tail);
+
+    (this._flames = this._flames || []).push({ shells, glow, tail, tailTex, r });
+  }
+
+  _updateFlames(t) {
+    for (const f of this._flames || []) {
+      f.shells[0].rotation.y = t * 0.9;
+      f.shells[0].rotation.x = t * 0.35;
+      f.shells[1].rotation.y = -t * 0.6;
+      f.shells[1].rotation.z = t * 0.45;
+      const flick = 1 + 0.08 * Math.sin(t * 9) + 0.06 * Math.sin(t * 23.7);
+      f.glow.scale.setScalar(f.r * 3.4 * flick);
+      f.shells[1].scale.setScalar(0.97 + 0.05 * Math.sin(t * 13));
+      f.tailTex.offset.x = t * 0.25;         // streaks swirl round the tail
+      f.tail.scale.y = 1 + 0.07 * Math.sin(t * 6);
+    }
   }
 
   // Black hole (any kind): a pure black sphere, a hot swirling accretion disc and a halo.
@@ -570,7 +639,7 @@ export class SolarSystem {
       mat = new THREE.MeshBasicMaterial({ map: buildStarTexture(), color: data.color || 0xffffff });
     } else if (data.surface) {
       const map = buildSurfaceTexture(data);
-      const gassy = ['jupiter', 'saturn', 'uranus', 'neptune', 'venusian'].includes(data.surface);
+      const gassy = ['jupiter', 'saturn', 'uranus', 'neptune', 'venusian', 'lava'].includes(data.surface);
       mat = new THREE.MeshStandardMaterial({
         map,
         // Reusing the colour map as a height map gives solid bodies lit
@@ -580,6 +649,11 @@ export class SolarSystem {
         roughness: data.surface === 'icy' || data.surface === 'moon' ? 0.92 : 0.85,
         metalness: 0.0
       });
+      if (data.fiery) {           // so hot it glows by itself, night side included
+        mat.emissive = new THREE.Color(0xffffff);
+        mat.emissiveMap = map;
+        mat.emissiveIntensity = 0.55;
+      }
     } else {
       mat = new THREE.MeshStandardMaterial({ color: data.color || 0x888888, roughness: 0.9 });
     }
@@ -1147,6 +1221,7 @@ export class SolarSystem {
     const sun = this.bodies.get('sun');
     if (sun) sun.mesh.rotation.y += dt * 0.02;
     this._updateSunFate(dt);
+    this._updateFlames(time / 1000);
 
     // Planets / dwarfs / moons
     for (const [id, entry] of this.bodies) {

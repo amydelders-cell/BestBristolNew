@@ -589,6 +589,11 @@ export function buildSurfaceTexture(body) {
       case 'jupiter':
         return generateBanded(s, PALETTES.jupiter,
           { bandFreq: 1.8, spot: { lon: Math.PI * 1.1, lat: 0.38 }, storms: 9, streak: 0.34, polarDark: 0.35 }, w);
+      case 'lava':   // ultra-hot gas giant: glowing bands of red, orange and yellow
+        return generateBanded(s, {
+          bands: [0xff7a1a, 0xb81e08, 0xffb23a, 0xd8380c, 0xffd866, 0x8a1204, 0xff5a10, 0xe04410, 0xffc04a],
+          spot: 0xfff0a0
+        }, { bandFreq: 2.2, storms: 12, streak: 0.5, polarDark: 0.15 }, w);
       case 'saturn':
         return generateBanded(s, PALETTES.saturn, { bandFreq: 1.6, storms: 3, streak: 0.16, polarDark: 0.2 }, w);
       case 'uranus':

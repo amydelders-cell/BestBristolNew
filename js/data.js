@@ -1085,6 +1085,39 @@ export const DWARF_PLANETS = [
     description:
       'The first black hole ever photographed. In 2019 the Event Horizon Telescope, a network of radio dishes spread across the whole Earth, showed its dark shadow inside a glowing orange ring. It lies at the centre of the giant galaxy Messier 87, about 55 million light-years away, and has around 6.5 billion times the mass of the Sun, some 1,500 times heavier than Sagittarius A* in our own galaxy. Its event horizon is about 128 AU in radius, bigger than the whole orbit of Pluto. It also fires out a jet of particles at nearly the speed of light that stretches for thousands of light-years. Shrunk a great deal in this view.'
   },
+  {
+    id: 'wasp121',
+    name: 'WASP-121',
+    type: 'Star',
+    radiusKm: 1017000,      // ~1.46 R☉
+    distanceAU: 200,        // nominal — really about 860 light-years away
+    sceneDistanceOverride: 180,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 26,
+    tiltDeg: 0,
+    color: 0xfff1d6,        // yellow-white (spectral class F6, ~6,500 K)
+    description:
+      'A yellow-white star about 860 light-years away in the constellation Puppis, around one and a half times as wide as the Sun and a bit hotter. Its official name is Dilmun. It is famous for the scorching planet that skims around it, WASP-121b.',
+    moons: [
+      {
+        id: 'wasp121b', name: 'WASP-121b', type: 'Ultra-hot Jupiter',
+        radiusKm: 125000,         // ~1.75 Jupiter radii
+        sceneRadiusOverride: 1.3,
+        distanceKm: 3800000,      // 0.025 AU — about 2.6 star-widths from the star's centre
+        orbitRadii: 2.7,
+        orbitalDays: 1.27,
+        rotationHours: 1.27 * 24, // tidally locked: one side always faces the star
+        tiltDeg: 0,
+        color: 0xff6a20,
+        surface: 'lava',
+        fiery: true,
+        description:
+          'An "ultra-hot Jupiter", also called Tylos: a gas giant bigger than Jupiter that orbits so close to its star that a year lasts just 30 hours. The side facing the star reaches about 2,500 °C (roughly 4,500 °F), hot enough to turn iron and magnesium into gas, and those metals are streaming off into space in a tail. The star\'s pull also stretches the planet into a slightly egg-like shape, and on the cooler night side it may rain liquid rubies and sapphires. It is not truly on fire, since there is no oxygen to burn; it simply glows red-hot, and the flames here are drawn to show that. It is one of the hottest planets known, though the record belongs to KELT-9b at about 4,300 °C.'
+      }
+    ]
+  },
 ];
 
 // Convenience flat list
