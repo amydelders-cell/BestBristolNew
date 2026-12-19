@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219q';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219r';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219q';
+} from './textures.js?v=20261219r';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -331,21 +331,49 @@ export class SolarSystem {
         // A companion star losing gas to its black hole: a glowing stream
         // curving from the star's surface into the edge of the disc.
         if (m.gasStream) {
-          const d = moonDistance, x0 = d - moonRadius * 0.95, rd = radius * 3.0;
-          const curve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(x0, 0, 0),
-            new THREE.Vector3(x0 * 0.72, 0, -rd * 0.35),
-            new THREE.Vector3(x0 * 0.45, 0, -rd * 0.7),
-            new THREE.Vector3(x0 * 0.2, 0, -rd * 0.95),
-            new THREE.Vector3(0, 0, -rd * 0.85)
-          ]);
-          moonGroup.add(new THREE.Mesh(
-            new THREE.TubeGeometry(curve, 48, radius * 0.3, 10, false),
-            new THREE.MeshBasicMaterial({
-              color: m.gasStream, transparent: true, opacity: 0.55,
-              depthWrite: false, blending: THREE.AdditiveBlending
-            })
-          ));
+          // Leaves the star as a wide funnel, narrows, then curls around the
+          // hole and merges into its disc. Built by hand so it can taper.
+          const x0 = moonDistance - moonRadius * 0.97, rin = radius * 2.2;
+          const pts = [];
+          for (let i = 0; i <= 40; i++) {
+            const u = i / 40;
+            const th = 1.25 * Math.PI * u * u;
+            const r = x0 + (rin - x0) * Math.pow(u, 0.75);
+            pts.push(new THREE.Vector3(r * Math.cos(th), 0, -r * Math.sin(th)));
+          }
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const SEG = 80, RAD = 10;
+          const frames = curve.computeFrenetFrames(SEG, false);
+          const pos = [], col = [], idx = [];
+          const base = new THREE.Color(m.gasStream);
+          for (let i = 0; i <= SEG; i++) {
+            const u = i / SEG, c = curve.getPointAt(u);
+            // wide where it leaves the star, thin by the time it reaches the disc
+            const w = moonRadius * 0.22 * Math.pow(1 - u, 2) + radius * 0.16;
+            // faint at the star, brightest where it hits the disc, soft at both tips
+            const k = (0.25 + 0.75 * u) * Math.min(1, u * 8) * Math.min(1, (1 - u) * 10);
+            for (let j = 0; j <= RAD; j++) {
+              const a = (j / RAD) * Math.PI * 2;
+              const n = frames.normals[i].clone().multiplyScalar(Math.cos(a))
+                .addScaledVector(frames.binormals[i], Math.sin(a) * 0.45); // flattened into the orbit plane
+              pos.push(c.x + n.x * w, c.y + n.y * w, c.z + n.z * w);
+              col.push(base.r * k, base.g * k, base.b * k);
+            }
+          }
+          for (let i = 0; i < SEG; i++) {
+            for (let j = 0; j < RAD; j++) {
+              const p0 = i * (RAD + 1) + j, p1 = p0 + RAD + 1;
+              idx.push(p0, p1, p0 + 1, p1, p1 + 1, p0 + 1);
+            }
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+          geo.setIndex(idx);
+          moonGroup.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+            vertexColors: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide,
+            depthWrite: false, blending: THREE.AdditiveBlending
+          })));
         }
 
         // Subtle orbit ring around parent
@@ -518,7 +546,7 @@ export class SolarSystem {
       const len = radius * (data.jets.length ?? 7);
       for (const dir of [1, -1]) {
         const jet = new THREE.Mesh(
-          new THREE.ConeGeometry(len * 0.09, len, 32, 1, true),
+          new THREE.ConeGeometry(len * 0.07, len, 32, 1, true),
           new THREE.MeshBasicMaterial({
             map: jetTex, color: data.jets.color ?? 0xbfd8ff, transparent: true, opacity: 0.8,
             depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending

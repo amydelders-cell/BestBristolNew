@@ -1022,7 +1022,7 @@ export const DWARF_PLANETS = [
     sceneRadiusOverride: 1.5, // hugely enlarged so it can be seen at all
     discColor: 0x8fbcff,     // blue-white: the hottest kind of disc, shining in X-rays
     glowColor: 0x4f7fe0,
-    jets: { length: 9, color: 0x9fc4ff },
+    jets: { length: 6, color: 0x9fc4ff },
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
