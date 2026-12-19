@@ -819,6 +819,22 @@ export const DWARF_PLANETS = [
       'A red supergiant in the small constellation Scutum (the Shield), about 5,900 light-years away, and one of the largest stars ever measured. Recent estimates put it at roughly 900× the Sun\'s radius; earlier measurements suggested as much as 1,700×, which made it famous as "the biggest known star". Placed where the Sun is, its surface would reach out past Jupiter\'s orbit. Despite its vast size it holds only about 7–10 times the Sun\'s mass, so it is extremely thin and puffy, and it pulsates, changing brightness over about 740 days. It is too faint to see without a telescope because thick dust lies between us and it. Its size is compressed in this view so you can navigate.'
   },
   {
+    id: 'vyCanisMajoris',
+    name: 'VY Canis Majoris',
+    type: 'Star',
+    radiusKm: 988800000,   // ~1,420 R☉ — a red hypergiant
+    distanceAU: 2500,      // nominal — really about 3,900 light-years away
+    sceneDistanceOverride: 2800, // the outermost parked star
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
+    rotationHours: 50 * 365.25 * 24, // unknown — very slow
+    tiltDeg: 0,
+    color: 0xff4a26,       // deep red (spectral class M3–M4, ~3,500 K)
+    description:
+      'A red hypergiant in the constellation Canis Major (the Great Dog), about 3,900 light-years away, and one of the largest and most luminous stars known in our galaxy. It is roughly 1,420× the Sun\'s radius: placed where the Sun is, its surface would reach out to around Saturn\'s orbit, and light would take about six hours to travel once around it. It shines some 270,000 times brighter than the Sun and is throwing off huge clouds of gas and dust in violent outbursts, which hide it in a messy nebula of its own making. It is near the end of its life and is expected to explode as a supernova or collapse into a black hole. Its size is compressed in this view so you can navigate.'
+  },
+  {
     id: 'pollux',
     name: 'Pollux',
     type: 'Star',
