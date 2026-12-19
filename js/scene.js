@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219e';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219f';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219e';
+} from './textures.js?v=20261219f';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -699,6 +699,7 @@ export class SolarSystem {
     sun.mesh.material.color.set(0xffffff);
     f.glow.material.color.set(0xffb040);
     f.glow.scale.setScalar(SUN_RENDER_RADIUS * 3.2);
+    f.glow.material.opacity = 1;
     this.sunLight.color.set(0xfff1c2);
     this.sunLight.intensity = 2.6;
     f.shell.visible = false;
@@ -747,10 +748,11 @@ export class SolarSystem {
       return;
     }
 
-    if (f.mode === 'whitedwarf') {
+    if (f.mode === 'whitedwarf' || f.mode === 'blackdwarf') {
       // Red giant first, then the outer layers drift off as a glowing
       // bubble while the core shrinks to a tiny white dwarf.
-      const T_GIANT = 9, T_SHRUNK = 13;
+      const quick = f.mode === 'blackdwarf';
+      const T_GIANT = quick ? 6 : 9, T_SHRUNK = quick ? 9.5 : 13;
       const red = new THREE.Color(1.0, 0.36, 0.2);
       if (t < T_GIANT) {
         const k = ease(t / T_GIANT);
@@ -780,6 +782,19 @@ export class SolarSystem {
           c.scale.setScalar(r * (i ? 1.4 : 1.9));
           c.material.opacity = 0.14 * Math.min(1, b / 2);
         });
+        if (quick && t > T_SHRUNK + 1.5) {
+          // Trillions of years of cooling: white, to orange, to a cold dark cinder.
+          const c = ease((t - T_SHRUNK - 1.5) / 10);
+          const orange = new THREE.Color(0xff8a3a);
+          if (c < 0.5) sun.mesh.material.color.set(0xeef4ff).lerp(orange, c * 2);
+          else sun.mesh.material.color.copy(orange).lerp(new THREE.Color(0x120906), (c - 0.5) * 2);
+          f.glow.material.color.copy(sun.mesh.material.color);
+          f.glow.material.opacity = 1 - c;
+          this.sunLight.color.copy(sun.mesh.material.color).lerp(white, 0.3);
+          this.sunLight.intensity = 1.0 * (1 - c) + 0.02;
+          f.shell.material.opacity *= (1 - c);
+          f.clouds.forEach((cl) => { cl.material.opacity *= (1 - c); });
+        }
       }
       return;
     }
