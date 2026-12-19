@@ -736,7 +736,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 531803760,   // ~764 R☉ — a red supergiant (actual size varies as it pulsates)
     distanceAU: 1500,      // nominal — really ~642 light-years away
-    sceneDistanceOverride: 1400, // the outermost parked star, with room for Betelgeuse B to orbit it
+    sceneDistanceOverride: 1200, // the outermost parked star, with room for Betelgeuse B to orbit it
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -766,7 +766,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 54800000,    // ~79 R☉ — a blue supergiant
     distanceAU: 1200,      // nominal — really ~860 light-years away
-    sceneDistanceOverride: 700,
+    sceneDistanceOverride: 600,
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -808,7 +808,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 632970000,   // ~909 R☉ (recent estimate; older figures ran to ~1,700 R☉)
     distanceAU: 2000,      // nominal — really about 5,900 light-years away
-    sceneDistanceOverride: 2100, // the outermost parked star
+    sceneDistanceOverride: 1900, // the outermost parked star
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -824,7 +824,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 988800000,   // ~1,420 R☉ — a red hypergiant
     distanceAU: 2500,      // nominal — really about 3,900 light-years away
-    sceneDistanceOverride: 2800, // the outermost parked star
+    sceneDistanceOverride: 2750, // the outermost parked star
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit
@@ -840,7 +840,7 @@ export const DWARF_PLANETS = [
     type: 'Star',
     radiusKm: 1497000000,  // ~2,150 R☉ — the largest estimate for any known star (uncertain)
     distanceAU: 3000,      // nominal — really about 19,000 light-years away
-    sceneDistanceOverride: 3600, // the outermost parked star
+    sceneDistanceOverride: 3950, // the outermost parked star
     eccentricity: 0,
     inclinationDeg: 0,
     orbitalDays: 1e9,      // effectively stationary — not actually in solar orbit

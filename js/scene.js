@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219h';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219i';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219h';
+} from './textures.js?v=20261219i';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -30,10 +30,11 @@ function shown(obj) {
 }
 
 // Stars keep their true size ratio to the Sun up to 10 solar radii. Beyond
-// that the growth is compressed, so supergiants stay enormous but navigable.
+// that every extra solar radius adds a fixed, smaller amount, so the giants
+// stay navigable but keep their true proportions to one another.
 function starRenderRadius(km) {
   const ratio = km / SUN_RADIUS_KM;
-  const shown = ratio <= 10 ? ratio : 10 * Math.pow(ratio / 10, 0.4);
+  const shown = ratio <= 10 ? ratio : 10 + (ratio - 10) * 0.09;
   return shown * SUN_RENDER_RADIUS;
 }
 const PLANET_RADIUS_RANGE = [0.18, 1.6];
@@ -111,7 +112,7 @@ export class SolarSystem {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.02;     // very close-in zoom for tiny dwarfs
-    this.controls.maxDistance = 6500;   // far enough out to reach the parked stars
+    this.controls.maxDistance = 9000;   // far enough out to reach the parked stars
     this.controls.target.set(0, 0, 0);
     this.followTarget = null;             // body the camera is locked onto
   }
