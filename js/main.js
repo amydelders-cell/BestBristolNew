@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261219d';
-import { allBodies, SUN } from './data.js?v=20261219d';
+import { SolarSystem } from './scene.js?v=20261219e';
+import { allBodies, SUN } from './data.js?v=20261219e';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -69,6 +69,7 @@ document.getElementById('reset-view').addEventListener('click', () => sys.resetV
 const fateNotes = {
   normal: '',
   redgiant: 'In about 5 billion years the Sun will swell into a red giant, swallowing Mercury and Venus and scorching Earth.',
+  whitedwarf: 'The Sun\'s real ending: after its red giant phase it will puff off its outer layers as a glowing cloud, leaving a white dwarf — a hot core about the size of Earth that slowly cools.',
   supernova: 'Just pretend! The real Sun is too small to explode — only stars at least 8 times heavier go supernova.'
 };
 const fateButtons = document.querySelectorAll('[data-fate]');

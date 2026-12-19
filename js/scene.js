@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219d';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219e';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219d';
+} from './textures.js?v=20261219e';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -747,6 +747,43 @@ export class SolarSystem {
       return;
     }
 
+    if (f.mode === 'whitedwarf') {
+      // Red giant first, then the outer layers drift off as a glowing
+      // bubble while the core shrinks to a tiny white dwarf.
+      const T_GIANT = 9, T_SHRUNK = 13;
+      const red = new THREE.Color(1.0, 0.36, 0.2);
+      if (t < T_GIANT) {
+        const k = ease(t / T_GIANT);
+        const scale = 1 + 4.2 * k;
+        sun.mesh.scale.setScalar(scale);
+        sun.mesh.material.color.copy(white).lerp(red, k);
+        f.glow.material.color.set(0xffb040).lerp(new THREE.Color(0xff4a1c), k);
+        this.sunLight.color.set(0xfff1c2).lerp(new THREE.Color(0xff7a4a), k);
+        this.sunLight.intensity = 2.6 + 0.8 * k;
+        this._consumeWithin(SUN_RENDER_RADIUS * scale);
+      } else {
+        const b = t - T_GIANT;
+        const k = ease(b / (T_SHRUNK - T_GIANT));
+        sun.mesh.scale.setScalar(5.2 - 5.1 * k);
+        sun.mesh.material.color.copy(red).lerp(new THREE.Color(0xeef4ff), k);
+        f.glow.material.color.set(0xff4a1c).lerp(new THREE.Color(0xcfe0ff), k);
+        f.glow.scale.setScalar(SUN_RENDER_RADIUS * (3.2 + 9 * k));
+        this.sunLight.color.set(0xff7a4a).lerp(new THREE.Color(0xdfe8ff), k);
+        this.sunLight.intensity = 3.4 - 2.4 * k;
+        const r = Math.min(64, SUN_RENDER_RADIUS * 5.2 + b * 5);
+        f.shell.visible = true;
+        f.shell.material.color.set(0x58e0c0);
+        f.shell.scale.setScalar(r);
+        f.shell.material.opacity = 0.1 + 0.16 * (1 - r / 64);
+        f.clouds.forEach((c, i) => {
+          c.visible = true;
+          c.scale.setScalar(r * (i ? 1.4 : 1.9));
+          c.material.opacity = 0.14 * Math.min(1, b / 2);
+        });
+      }
+      return;
+    }
+
     // Supernova: brighten and swell, collapse, flash, blast wave, remnant.
     const T_COLLAPSE = 3.0, T_BANG = 3.6;
     if (t < T_COLLAPSE) {
@@ -771,6 +808,7 @@ export class SolarSystem {
       // blast wave
       const r = 2 + b * 42;
       f.shell.visible = r < 520;
+      f.shell.material.color.set(0xbfe0ff);
       f.shell.scale.setScalar(r);
       f.shell.material.opacity = Math.max(0, 0.55 * (1 - r / 520));
       this._consumeWithin(r);
