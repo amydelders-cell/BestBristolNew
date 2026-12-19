@@ -853,7 +853,7 @@ export const DWARF_PLANETS = [
   {
     id: 'ton618',
     name: 'TON 618',
-    type: 'Black hole',
+    type: 'Ultramassive black hole',
     radiusKm: 195000000000, // event horizon ~1,300 AU for ~66 billion solar masses
     distanceAU: 5000,       // nominal — really about 10 billion light-years away
     sceneDistanceOverride: 8000,
@@ -870,7 +870,7 @@ export const DWARF_PLANETS = [
   {
     id: 'sagittariusA',
     name: 'Sagittarius A*',
-    type: 'Black hole',
+    type: 'Supermassive black hole',
     radiusKm: 12700000,     // event horizon — about 18 times the Sun's radius
     distanceAU: 600,        // nominal — really about 26,700 light-years away
     sceneDistanceOverride: 700,
@@ -1009,7 +1009,73 @@ export const DWARF_PLANETS = [
           'An Earth-mass exoplanet discovered in 2016, orbiting Proxima Centauri once every 11.2 days. It sits in the star\'s "habitable zone" where liquid water could exist — but Proxima\'s frequent flares probably bathe it in deadly radiation. Likely tidally locked, with one face permanently baked by starlight and the other frozen in night. The closest known exoplanet to the Sun, and a prime target for the Breakthrough Starshot mission concept.'
       }
     ]
-  }
+  },
+  {
+    id: 'cygnusX1',
+    name: 'Cygnus X-1',
+    type: 'Stellar black hole',
+    radiusKm: 63,           // event horizon for ~21 solar masses
+    distanceAU: 500,        // nominal — really about 7,200 light-years away
+    sceneDistanceOverride: 460,
+    sceneRadiusOverride: 1.5, // hugely enlarged so it can be seen at all
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 2,
+    tiltDeg: 20,
+    color: 0x000000,
+    description:
+      'A stellar black hole: the kind made when a very big star runs out of fuel and its core collapses. Cygnus X-1 was the first black hole ever identified, in the early 1970s, because it gives off powerful X-rays. It has about 21 times the mass of the Sun crushed into a ball only about 126 km across, small enough to fit inside a big city region, and it spins hundreds of times every second. It is locked in a 5.6-day orbit with a huge blue star, and gas pulled off that star swirls into a hot disc around the black hole, which is where the X-rays come from. Stephen Hawking famously bet that it was not a black hole, and lost. It is drawn far bigger than true scale here: really it would be an invisible speck next to its star.',
+    moons: [
+      {
+        id: 'hde226868', name: 'HDE 226868', type: 'Star',
+        radiusKm: 15600000,       // ~22 R☉ blue supergiant
+        sceneRadiusOverride: 9,
+        distanceKm: 30000000,     // ~0.2 AU
+        orbitRadii: 14,
+        orbitalDays: 5.6,
+        rotationHours: 5.6 * 24,
+        tiltDeg: 0,
+        color: 0xa8c4ff,
+        description:
+          'The blue supergiant star that shares an orbit with the black hole Cygnus X-1. It is about 22 times as wide as the Sun, around 40 times as heavy and hundreds of thousands of times brighter. The two circle each other every 5.6 days at only a fifth of the distance between Earth and the Sun. A strong wind of gas streams off the star, and some of it is caught by the black hole. One day this star will probably collapse into a black hole too.'
+      }
+    ]
+  },
+  {
+    id: 'hlx1',
+    name: 'HLX-1',
+    type: 'Intermediate black hole',
+    radiusKm: 59000,        // event horizon for ~20,000 solar masses — about Saturn-sized
+    distanceAU: 650,        // nominal — really about 290 million light-years away
+    sceneDistanceOverride: 610,
+    sceneRadiusOverride: 8,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 24,
+    tiltDeg: 30,
+    color: 0x000000,
+    description:
+      'An intermediate-mass black hole: the rare "middle size", much heavier than a stellar black hole but far lighter than the giants at the centres of galaxies. HLX-1 is the best candidate found so far. It sits on the edge of a galaxy called ESO 243-49, about 290 million light-years away, and is thought to have roughly 20,000 times the mass of the Sun, which would make its event horizon about the size of Saturn. Its name means "Hyper-Luminous X-ray source 1", because it blazes in X-rays when gas falls in. Astronomers are very interested in black holes like this because they may be the seeds that grew into supermassive ones. Its exact mass is still uncertain.'
+  },
+  {
+    id: 'm87star',
+    name: 'M87*',
+    type: 'Supermassive black hole',
+    radiusKm: 19200000000,  // event horizon ~128 AU for ~6.5 billion solar masses
+    distanceAU: 9000,       // nominal — really about 55 million light-years away
+    sceneDistanceOverride: 13500,
+    sceneRadiusOverride: 420, // shrunk; really about 1,500 times wider than Sagittarius A*
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 24 * 200,
+    tiltDeg: 17,
+    color: 0x000000,
+    description:
+      'The first black hole ever photographed. In 2019 the Event Horizon Telescope, a network of radio dishes spread across the whole Earth, showed its dark shadow inside a glowing orange ring. It lies at the centre of the giant galaxy Messier 87, about 55 million light-years away, and has around 6.5 billion times the mass of the Sun, some 1,500 times heavier than Sagittarius A* in our own galaxy. Its event horizon is about 128 AU in radius, bigger than the whole orbit of Pluto. It also fires out a jet of particles at nearly the speed of light that stretches for thousands of light-years. Shrunk a great deal in this view.'
+  },
 ];
 
 // Convenience flat list

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219n';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219o';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219n';
+} from './textures.js?v=20261219o';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -32,6 +32,8 @@ function shown(obj) {
 // Stars keep their true size ratio to the Sun up to 10 solar radii. Beyond
 // that every extra solar radius adds a fixed, smaller amount, so the giants
 // stay navigable but keep their true proportions to one another.
+const isBlackHole = (d) => /black hole/i.test(d.type || '');
+
 function starRenderRadius(km) {
   const ratio = km / SUN_RADIUS_KM;
   const shown = ratio <= 10 ? ratio : 10 + (ratio - 10) * 0.09;
@@ -71,6 +73,9 @@ export class SolarSystem {
       canvas: this.canvas,
       antialias: true,
       alpha: true,
+      // Distances here span 0.01 to tens of thousands of units; without this,
+      // far-away bodies (the black holes) flicker and show through themselves.
+      logarithmicDepthBuffer: true,
       powerPreference: 'high-performance'
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -112,7 +117,7 @@ export class SolarSystem {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.02;     // very close-in zoom for tiny dwarfs
-    this.controls.maxDistance = 18000;   // far enough out to reach the parked stars
+    this.controls.maxDistance = 30000;   // far enough out to reach the parked stars
     this.controls.target.set(0, 0, 0);
     this.followTarget = null;             // body the camera is locked onto
   }
@@ -385,7 +390,7 @@ export class SolarSystem {
     this._addLabel(data.id, data.name, data.type === 'Dwarf planet' ? 'dwarf' : 'planet');
   }
 
-  // Black hole: a pure black sphere, a hot swirling accretion disc and a halo.
+  // Black hole (any kind): a pure black sphere, a hot swirling accretion disc and a halo.
   _makeBlackHole(data, radius) {
     const mesh = new THREE.Mesh(
       new THREE.SphereGeometry(radius, 64, 64),
@@ -423,7 +428,8 @@ export class SolarSystem {
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(radius * 2.3, 128),
+      // A ring, not a filled circle, so the disc never passes through the hole.
+      new THREE.RingGeometry(radius * 1.2, radius * 2.3, 128, 1),
       new THREE.MeshBasicMaterial({
         map: tex, transparent: true, depthWrite: false,
         side: THREE.DoubleSide, blending: THREE.AdditiveBlending
@@ -438,11 +444,32 @@ export class SolarSystem {
     }));
     glow.scale.set(radius * 3.3, radius * 3.3, 1);
     mesh.add(glow);
+
+    // Photon ring: a thin bright halo hugging the edge of the black circle,
+    // always facing the viewer (light bent right around the hole).
+    const rc = document.createElement('canvas');
+    rc.width = rc.height = 256;
+    const rctx = rc.getContext('2d');
+    const rg = rctx.createRadialGradient(128, 128, 96, 128, 128, 122);
+    rg.addColorStop(0, 'rgba(255,255,255,0)');
+    rg.addColorStop(0.18, 'rgba(255,244,214,1)');
+    rg.addColorStop(0.45, 'rgba(255,190,100,0.55)');
+    rg.addColorStop(1, 'rgba(255,120,40,0)');
+    rctx.fillStyle = rg;
+    rctx.fillRect(0, 0, 256, 256);
+    const ringTex = new THREE.CanvasTexture(rc);
+    ringTex.colorSpace = THREE.SRGBColorSpace;
+    const photon = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    // inner edge of the gradient (96/128 of the half-width) sits on the horizon
+    photon.scale.set(radius * 2 * 128 / 96, radius * 2 * 128 / 96, 1);
+    mesh.add(photon);
     return mesh;
   }
 
   _makeBodyMesh(data, radius) {
-    if (data.type === 'Black hole') return this._makeBlackHole(data, radius);
+    if (isBlackHole(data)) return this._makeBlackHole(data, radius);
     let mat;
     if (data.type === 'Star') {
       // Stars are self-luminous, so an unlit bright material gives the right
@@ -649,7 +676,7 @@ export class SolarSystem {
     entry.object3D.getWorldPosition(target);
     // A black hole is framed from further back so its whole disc is in view.
     const radius = (entry.radius || SUN_RENDER_RADIUS) * (entry.object3D.scale.x || 1) *
-      (entry.data.type === 'Black hole' ? 2.6 : 1) *
+      (isBlackHole(entry.data) ? 2.6 : 1) *
       // very wide ring systems are framed from further back too
       (entry.data.rings && entry.data.rings.outerKm / entry.data.radiusKm > 3
         ? entry.data.rings.outerKm / entry.data.radiusKm / 1.4 : 1);
