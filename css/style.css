@@ -256,3 +256,11 @@ body.on-surface #controls, body.on-surface #info, body.on-surface #topbar { disp
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
   border-radius: 50%; background: rgba(255, 255, 255, 0.85); pointer-events: none;
 }
+
+#jump-btn {
+  position: fixed; right: 11.2rem; bottom: 2.4rem; width: 84px; height: 84px; z-index: 31;
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(47, 111, 224, 0.75);
+  color: #fff; font-size: 1rem; font-weight: 700; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+#jump-btn.hidden { display: none; }
+#surface-gravity { font-weight: 600; }

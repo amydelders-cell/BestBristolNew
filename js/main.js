@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261220h';
-import { allBodies, SUN } from './data.js?v=20261220h';
+import { SolarSystem } from './scene.js?v=20261220i';
+import { allBodies, SUN } from './data.js?v=20261220i';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -126,7 +126,20 @@ landBtn.addEventListener('click', () => {
   document.body.classList.add('on-surface');
   surfaceHud.classList.remove('hidden');
   joy.classList.remove('hidden');
+  jumpBtn.classList.remove('hidden');
+  const g = sys.surfaceGravity();
+  const high = 1 / Math.max(0.06, g);          // jump height compared with Earth
+  document.getElementById('surface-gravity').textContent =
+    `Gravity: ${g >= 0.1 ? g.toFixed(2) : g.toPrecision(1)} × Earth's. ` +
+    (g < 0.06 ? `Really you could jump about ${Math.round(1 / g)} times higher than at home and float for minutes, so jumps are toned down here to about 17 times.`
+      : high > 1.15 ? `You can jump about ${high >= 10 ? Math.round(high) : high.toFixed(1)} times higher than at home.`
+      : high < 0.85 ? `You would feel heavy: jumps are only about ${Math.round(high * 100)}% as high as at home.`
+      : 'Jumping feels much like it does at home.');
 });
+const jumpBtn = document.getElementById('jump-btn');
+jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); sys.surfaceJump(); });
+window.addEventListener('keydown', (e) => { if (e.key === ' ' && document.body.classList.contains('on-surface')) sys.surfaceJump(); });
+
 // Walking pad: push the knob the way you want to go.
 const joy = document.getElementById('joystick');
 const joyKnob = document.getElementById('joy-knob');
@@ -160,6 +173,7 @@ window.addEventListener('keyup', (e) => { if (keys.delete(e.key)) keyMove(); });
 
 document.getElementById('surface-back').addEventListener('click', () => {
   joy.classList.add('hidden');
+  jumpBtn.classList.add('hidden');
   joySet(0, 0);
   sys.exitSurface();
   document.body.classList.remove('on-surface');

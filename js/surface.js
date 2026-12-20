@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261220h';
-import { allBodies } from './data.js?v=20261220h';
+import { buildSurfaceTexture } from './textures.js?v=20261220i';
+import { allBodies } from './data.js?v=20261220i';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -420,6 +420,25 @@ function autoSurface(b) {
   return { title, note: notes.join(' '), sky, fog, ground, sun, ambient, bodies, embers: gas && b.fiery ? true : undefined, auto: true };
 }
 
+// Surface gravity compared with Earth's, so jumps feel right on each world.
+// Measured values where they are known; otherwise estimated from size and
+// what the body is made of.
+const GRAVITY = {
+  mercury: 0.38, venus: 0.9, earth: 1, moon: 0.166, mars: 0.38, jupiter: 2.53, saturn: 1.06, uranus: 0.89, neptune: 1.14,
+  pluto: 0.063, charon: 0.029, ceres: 0.029, vesta: 0.025, eris: 0.084, io: 0.183, europa: 0.134, ganymede: 0.146,
+  callisto: 0.126, titan: 0.138, triton: 0.079, enceladus: 0.0115, mimas: 0.0065, rhea: 0.027, iapetus: 0.023,
+  dione: 0.024, tethys: 0.015, titania: 0.038, oberon: 0.035, ariel: 0.027, umbriel: 0.023, miranda: 0.008,
+  kepler452b: 1.9, proximaB: 1.1, l9859b: 0.65, l9859c: 1.1, l9859d: 0.6, l9859f: 1.3, l9859e: 1.3,
+  wasp121b: 0.95, kelt9b: 2.0
+};
+export function gravityOf(id) {
+  if (GRAVITY[id] !== undefined) return GRAVITY[id];
+  const b = BODIES.get(id);
+  if (!b || isStarLike(b)) return 1;                       // stars and black holes: just for fun, Earth-like hops
+  const density = (b.surface === 'icy' || b.surface === 'enceladus' || (b.distanceAU || 0) > 4) ? 1.8 : 3.0;
+  return Math.max(0.0005, (b.radiusKm / 6371) * (density / 5.51));
+}
+
 const _auto = new Map();
 export function getSurface(id) {
   if (SURFACES[id]) return SURFACES[id];
@@ -525,6 +544,10 @@ export class SurfaceView {
     this.anim = [];                       // per-frame callbacks
     this.move = { x: 0, y: 0 };           // walking pad: x = sideways, y = back(+)/forward(-)
     this.px = 0; this.pz = 0;
+    this.jumpY = 0; this.vy = 0;
+    // very weak gravity is capped so a jump still comes back down in a few seconds
+    this.gravity = gravityOf(id);
+    this.g = 9.8 * Math.max(0.06, this.gravity);
     this.skyGroup = new THREE.Group();    // everything in the sky travels with the walker
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.cfg.sky.horizon);
@@ -1100,6 +1123,8 @@ export class SurfaceView {
     window.addEventListener('pointercancel', this._up);
   }
 
+  jump() { if (this.jumpY === 0) this.vy = 4.6; }   // the same push-off everywhere; gravity decides the rest
+
   update(dt) {
     this.t += dt;
     for (const f of this.anim) f(this.t, dt);
@@ -1120,7 +1145,12 @@ export class SurfaceView {
       this.eyeY += (floor - this.eyeY) * Math.min(1, dt * 10);
       if (mv.x || mv.y) this.eyeY += Math.sin(this.t * 11) * 0.012;      // a little bounce in your step
     }
-    this.camera.position.set(this.px, this.eyeY, this.pz);
+    if (this.jumpY > 0 || this.vy > 0) {
+      this.vy -= this.g * dt;
+      this.jumpY += this.vy * dt;
+      if (this.jumpY <= 0) { this.jumpY = 0; this.vy = 0; }
+    }
+    this.camera.position.set(this.px, this.eyeY + this.jumpY, this.pz);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.dome.position.copy(this.camera.position);
     this.skyGroup.position.copy(this.camera.position);
