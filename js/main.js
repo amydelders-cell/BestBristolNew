@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261220i';
-import { allBodies, SUN } from './data.js?v=20261220i';
+import { SolarSystem } from './scene.js?v=20261220j';
+import { allBodies, SUN } from './data.js?v=20261220j';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -118,15 +118,65 @@ document.getElementById('info-close').addEventListener('click', () => info.class
 // --- Landing on a world -------------------------------------------------------
 const landBtn = document.getElementById('land-btn');
 const surfaceHud = document.getElementById('surface-hud');
-landBtn.addEventListener('click', () => {
-  const cfg = sys.enterSurface(landBtn.dataset.body);
+// --- Sounds: all made on the spot, nothing to download ---------------------
+let audio = null, muted = false;
+const tone = (freq, to, dur, type = 'sine', vol = 0.25, when = 0) => {
+  const t0 = audio.currentTime + when;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(audio.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+};
+function playSound(name) {
+  if (muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    if (name === 'boing') tone(180, 620, 0.32, 'sine', 0.3);
+    else if (name === 'pop') tone(520, 140, 0.12, 'triangle', 0.3);
+    else if (name === 'slide') { tone(200, 900, 0.45, 'sawtooth', 0.12); tone(900, 200, 0.45, 'sawtooth', 0.12, 0.45); }
+    else if (name === 'giggle') [0, 0.09, 0.18, 0.27, 0.36].forEach((w, i) => tone(700 + (i % 2) * 260, 950 + (i % 2) * 200, 0.08, 'square', 0.1, w));
+    else if (name === 'whoosh') { tone(90, 1100, 1.1, 'sawtooth', 0.14); tone(140, 1500, 1.1, 'sine', 0.16, 0.05); }
+    else if (name === 'land') tone(900, 110, 0.8, 'sine', 0.2);
+    else if (name === 'music') {
+      const notes = [262, 330, 392, 523, 392, 330, 262, 392, 294, 349, 440, 587, 440, 349, 294, 440];
+      for (let bar = 0; bar < 2; bar++) notes.forEach((f, i) => {
+        const w = (bar * notes.length + i) * 0.28;
+        tone(f, f, 0.22, 'triangle', 0.18, w);
+        if (i % 2 === 0) tone(f / 2, f / 2, 0.2, 'sine', 0.16, w);
+      });
+    }
+  } catch (err) { /* no sound on this device: carry on silently */ }
+}
+
+// --- Landing and playing -------------------------------------------------------
+const ALIEN_WORLDS = ['kepler452b', 'l9859f', 'proximaB'];
+const saucerBtn = document.getElementById('saucer-btn');
+const upBtn = document.getElementById('up-btn');
+const downBtn = document.getElementById('down-btn');
+const nextBtn = document.getElementById('next-btn');
+const danceBtn = document.getElementById('dance-btn');
+const muteBtn = document.getElementById('mute-btn');
+let currentWorld = null, uiTimer = null;
+
+function land(id, opts = {}) {
+  const cfg = sys.enterSurface(id, { ...opts, onSound: playSound });
   if (!cfg) return;
+  currentWorld = id;
+  if (opts.play) playMode = true;
   document.getElementById('surface-title').textContent = cfg.title;
   document.getElementById('surface-note').textContent = cfg.note;
   document.body.classList.add('on-surface');
+  document.body.classList.toggle('play-mode', playMode);
+  document.getElementById('surface-back').textContent = playMode ? '🏠' : '⬅ Back to space';
   surfaceHud.classList.remove('hidden');
   joy.classList.remove('hidden');
-  jumpBtn.classList.remove('hidden');
+  muteBtn.classList.remove('hidden');
   const g = sys.surfaceGravity();
   const high = 1 / Math.max(0.06, g);          // jump height compared with Earth
   document.getElementById('surface-gravity').textContent =
@@ -135,7 +185,58 @@ landBtn.addEventListener('click', () => {
       : high > 1.15 ? `You can jump about ${high >= 10 ? Math.round(high) : high.toFixed(1)} times higher than at home.`
       : high < 0.85 ? `You would feel heavy: jumps are only about ${Math.round(high * 100)}% as high as at home.`
       : 'Jumping feels much like it does at home.');
+  refreshPlayButtons();
+  clearInterval(uiTimer);
+  uiTimer = setInterval(refreshPlayButtons, 200);
+}
+let playMode = false;
+
+// Show only the buttons that do something right now.
+function refreshPlayButtons() {
+  const ui = sys.surfaceUi();
+  if (!ui) return;
+  jumpBtn.classList.toggle('hidden', ui.flying);
+  upBtn.classList.toggle('hidden', !ui.flying);
+  downBtn.classList.toggle('hidden', !ui.flying);
+  nextBtn.classList.toggle('hidden', !ui.flying);
+  danceBtn.classList.toggle('hidden', !ui.aliens);
+  saucerBtn.classList.toggle('hidden', !(ui.near || ui.flying));
+  saucerBtn.textContent = ui.flying ? '⬇️ Out' : '🛸 Get in';
+}
+function leaveSurface() {
+  clearInterval(uiTimer);
+  [joy, jumpBtn, upBtn, downBtn, nextBtn, danceBtn, saucerBtn, muteBtn].forEach((b) => b.classList.add('hidden'));
+  joySet(0, 0);
+  sys.exitSurface();
+  surfaceHud.classList.add('hidden');
+}
+
+landBtn.addEventListener('click', () => { playMode = false; land(landBtn.dataset.body); });
+document.getElementById('play-btn').addEventListener('click', () => { playSound('boing'); land(ALIEN_WORLDS[0], { play: true }); });
+saucerBtn.addEventListener('click', () => { sys.surfaceCall('toggleSaucer'); refreshPlayButtons(); });
+danceBtn.addEventListener('click', () => sys.surfaceCall('dance'));
+muteBtn.addEventListener('click', () => { muted = !muted; muteBtn.textContent = muted ? '🔇' : '🔊'; });
+// blast off to the next alien world, still in the saucer
+nextBtn.addEventListener('click', () => {
+  playSound('whoosh');
+  const flash = document.getElementById('blastoff');
+  flash.classList.add('on');
+  setTimeout(() => {
+    const next = ALIEN_WORLDS[(ALIEN_WORLDS.indexOf(currentWorld) + 1) % ALIEN_WORLDS.length];
+    leaveSurface();
+    land(next, { flying: true });
+    setTimeout(() => flash.classList.remove('on'), 150);
+  }, 450);
 });
+const hold = (btn, v) => {
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); btn.setPointerCapture(e.pointerId); sys.surfaceCall('setLift', v); });
+  const stop = () => sys.surfaceCall('setLift', 0);
+  btn.addEventListener('pointerup', stop);
+  btn.addEventListener('pointercancel', stop);
+};
+hold(upBtn, 1);
+hold(downBtn, -1);
+
 const jumpBtn = document.getElementById('jump-btn');
 jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); sys.surfaceJump(); });
 window.addEventListener('keydown', (e) => { if (e.key === ' ' && document.body.classList.contains('on-surface')) sys.surfaceJump(); });
@@ -172,12 +273,9 @@ window.addEventListener('keydown', (e) => { if (document.body.classList.contains
 window.addEventListener('keyup', (e) => { if (keys.delete(e.key)) keyMove(); });
 
 document.getElementById('surface-back').addEventListener('click', () => {
-  joy.classList.add('hidden');
-  jumpBtn.classList.add('hidden');
-  joySet(0, 0);
-  sys.exitSurface();
-  document.body.classList.remove('on-surface');
-  surfaceHud.classList.add('hidden');
+  leaveSurface();
+  document.body.classList.remove('on-surface', 'play-mode');
+  playMode = false;
 });
 
 function showInfo(id) {

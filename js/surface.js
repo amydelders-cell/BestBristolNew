@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261220i';
-import { allBodies } from './data.js?v=20261220i';
+import { buildSurfaceTexture } from './textures.js?v=20261220j';
+import { allBodies } from './data.js?v=20261220j';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -162,7 +162,7 @@ export const SURFACES = {
     sun: sunAt(1, { deg: 0.56, name: 'Kepler-452' }),
     ambient: [0xc0e0ff, 1.2],
     trees: { n: 22, trunk: 0x5a3a6a, leaf: 0x28a8a0 },
-    aliens: { color: 0x58d868, n: 5 },
+    aliens: { colors: [0x58d868, 0x38c8d8, 0xf0d040, 0xf07ab0], n: 7 },
     houses: 4,
     saucer: true,
     bodies: []
@@ -176,7 +176,7 @@ export const SURFACES = {
     sun: sunAt(1, { deg: 1.53, color: 0xff9a6a, intensity: 2.2, name: 'L 98-59' }),
     ambient: [0xffb0a0, 1.1],
     trees: { n: 20, trunk: 0x3a2a4a, leaf: 0x2a2a3a },
-    aliens: { color: 0xb070f0, n: 5 },
+    aliens: { colors: [0xb070f0, 0xf06090, 0x60b0f0, 0xf0b050], n: 7 },
     houses: 3,
     saucer: true,
     bodies: [
@@ -195,8 +195,9 @@ export const SURFACES = {
     sun: sunAt(1, { deg: 1.5, color: 0xff7a4a, intensity: 2.0, name: 'Proxima Centauri' }),
     ambient: [0xff9a78, 1.0],
     trees: { n: 14, trunk: 0x2a2020, leaf: 0x181818 },
-    aliens: { color: 0xf0a030, n: 4 },
+    aliens: { colors: [0xf0a030, 0xe05858, 0x70d890, 0xd8d8f0], n: 6 },
     houses: 2,
+    saucer: true,
     bodies: [
       { kind: 'point', name: 'Alpha Centauri A', color: 0xfff4d0, az: 22, alt: 42, big: true },
       { kind: 'point', name: 'Alpha Centauri B', color: 0xffd8a0, az: 26, alt: 45, big: true }
@@ -535,7 +536,9 @@ function labelSprite(text) {
 
 // ---------------------------------------------------------------------------
 export class SurfaceView {
-  constructor(canvas, id) {
+  constructor(canvas, id, opts = {}) {
+    this.opts = opts;
+    this.sound = opts.onSound || (() => {});
     this.cfg = getSurface(id);
     this.id = id;
     this.canvas = canvas;
@@ -574,6 +577,7 @@ export class SurfaceView {
     if (cfg.houses) this._buildHouses();
     if (cfg.aliens) this._buildAliens();
     if (cfg.saucer) this._buildSaucer();
+    if (cfg.aliens) this._buildBall();
     this._buildSkyBodies();
     this._bindLook();
   }
@@ -1061,28 +1065,209 @@ export class SurfaceView {
     };
     const left = mkArm(-1), right = mkArm(1);
     left.rotation.z = -0.35;
-    return { g, right, left };
+    return { g, right, left, skin };
+  }
+
+  // Little pictures that pop up over an alien's head (drawn by hand so they
+  // look the same on every device).
+  _bubbleTexture(kind) {
+    this._bubbles = this._bubbles || {};
+    if (this._bubbles[kind]) return this._bubbles[kind];
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const c = cv.getContext('2d');
+    c.lineJoin = 'round';
+    if (kind === 'heart') {
+      c.fillStyle = '#ff4a6a';
+      c.beginPath();
+      c.moveTo(64, 108);
+      c.bezierCurveTo(10, 70, 14, 22, 44, 22);
+      c.bezierCurveTo(56, 22, 64, 32, 64, 42);
+      c.bezierCurveTo(64, 32, 72, 22, 84, 22);
+      c.bezierCurveTo(114, 22, 118, 70, 64, 108);
+      c.fill();
+    } else if (kind === 'star') {
+      c.fillStyle = '#ffd83a';
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 24 : 56, a = -Math.PI / 2 + i * Math.PI / 5;
+        c.lineTo(64 + Math.cos(a) * r, 66 + Math.sin(a) * r);
+      }
+      c.closePath(); c.fill();
+    } else {                                   // music note
+      c.fillStyle = c.strokeStyle = '#7ad8ff';
+      c.lineWidth = 10;
+      c.beginPath(); c.ellipse(44, 94, 18, 13, -0.4, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(58, 92); c.lineTo(58, 24); c.lineTo(96, 40); c.stroke();
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return (this._bubbles[kind] = t);
+  }
+
+  _pop(al, kind) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._bubbleTexture(kind), transparent: true, depthWrite: false, fog: false }));
+    sp.scale.setScalar(0.7);
+    this.scene.add(sp);
+    this.pops.push({ sp, al, t: 0 });
   }
 
   _buildAliens() {
     const a = this.cfg.aliens, r = this.rand;
-    for (let i = 0; i < a.n; i++) {
-      const al = this._makeAlien(a.color);
-      const [x, y, z] = i === 0 ? [2.6, this.height(2.6, -5), -5] : this._spot(5, 15, -20, 70);
-      const s = 0.8 + r() * 0.5, ph = r() * 6;
-      al.g.scale.setScalar(s);
-      al.g.position.set(x, y, z);
-      al.g.lookAt(0, y, 0);                    // face the visitor
+    const colors = a.colors || [a.color];
+    this.aliens = [];
+    this.pops = [];
+    const add = (x, z, scale, color, parent) => {
+      const al = this._makeAlien(color);
+      Object.assign(al, { x, z, scale, parent, ph: r() * 6, trick: null, tt: 0, spin: 0, lift: 0, hop: 0, kickWait: 0 });
+      al.g.scale.setScalar(scale);
+      al.g.traverse((o) => { o.userData.alien = al; });
       this.scene.add(al.g);
-      const hopper = r() < 0.5;
-      this.anim.push((t) => {
-        al.right.rotation.z = 2.5 + Math.sin(t * 7 + ph) * 0.45;     // waving hello
-        al.g.lookAt(this.px, al.g.position.y, this.pz);              // and turning to watch you walk
-        al.g.position.y = y + (hopper ? Math.abs(Math.sin(t * 3 + ph)) * 0.25 : Math.sin(t * 2 + ph) * 0.03);
-      });
+      this.aliens.push(al);
+      return al;
+    };
+    for (let i = 0; i < a.n; i++) {
+      const [x, , z] = i === 0 ? [2.6, 0, -5] : this._spot(5, 16, -30, 70);
+      const grown = add(x, z, 0.8 + r() * 0.5, colors[i % colors.length], null);
+      // a couple of them have a baby that toddles along behind
+      if (i === 1 || i === 3) add(x + 1, z + 0.6, 0.42, colors[(i + 1) % colors.length], grown);
+    }
+    this.anim.push((t, dt) => this._updateAliens(t, dt));
+  }
+
+  // One tap = one silly trick.
+  _tapAlien(al) {
+    const tricks = ['jump', 'spin', 'grow', 'colour', 'flip'];
+    al.trick = tricks[(Math.random() * tricks.length) | 0];
+    al.tt = 0;
+    if (al.trick === 'colour') al.skin.color.setHSL(Math.random(), 0.75, 0.55);
+    this._pop(al, Math.random() < 0.5 ? 'heart' : 'star');
+    this.sound(al.trick === 'jump' || al.trick === 'flip' ? 'boing' : al.trick === 'grow' ? 'slide' : 'giggle');
+  }
+
+  dance() {
+    if (!this.aliens) return;
+    this.danceT = 9;
+    this.sound('music');
+    this.aliens.forEach((al, i) => { if (i % 2 === 0) this._pop(al, 'note'); });
+  }
+
+  _updateAliens(t, dt) {
+    this.danceT = Math.max(0, (this.danceT || 0) - dt);
+    const dancing = this.danceT > 0, ball = this.ball;
+    // the two aliens nearest the ball go and fetch it when it has rolled away from you
+    let chasers = [];
+    if (ball && !dancing && Math.hypot(ball.x - this.px, ball.z - this.pz) > 4.5) {
+      chasers = this.aliens.filter((al) => !al.parent && !al.lift)
+        .sort((p, q) => Math.hypot(p.x - ball.x, p.z - ball.z) - Math.hypot(q.x - ball.x, q.z - ball.z)).slice(0, 2);
+    }
+    for (const al of this.aliens) {
+      let tx = null, tz = null, keep = 0, speed = 3.2, moving = false, look = [this.px, this.pz];
+      if (al.parent) { tx = al.parent.x; tz = al.parent.z; keep = 1.3; speed = 4; }
+      else if (chasers.includes(al)) { tx = ball.x; tz = ball.z; keep = 0.3; speed = 5.5; look = [ball.x, ball.z]; }
+      else if (!dancing) {
+        const d = Math.hypot(this.px - al.x, this.pz - al.z);
+        if (d < 22) { tx = this.px; tz = this.pz; keep = 3 + (al.ph % 3); }      // come and say hello, then tag along
+      }
+      if (tx !== null && !al.lift) {
+        const dx = tx - al.x, dz = tz - al.z, d = Math.hypot(dx, dz);
+        if (d > keep + 0.2) {
+          const step = Math.min(d - keep, speed * dt);
+          al.x += dx / d * step; al.z += dz / d * step;
+          moving = true;
+        }
+      }
+      // don't stand inside each other
+      for (const o of this.aliens) {
+        if (o === al) continue;
+        const dx = al.x - o.x, dz = al.z - o.z, d = Math.hypot(dx, dz);
+        if (d < 0.9 && d > 0.001) { al.x += dx / d * (0.9 - d) * 0.5; al.z += dz / d * (0.9 - d) * 0.5; }
+      }
+      // kicking the ball back towards you
+      al.kickWait = Math.max(0, al.kickWait - dt);
+      if (ball && chasers.includes(al) && al.kickWait === 0 && Math.hypot(ball.x - al.x, ball.z - al.z) < 1.0) {
+        const dx = this.px - ball.x, dz = this.pz - ball.z, d = Math.hypot(dx, dz) || 1;
+        const v = Math.min(16, 4 + d * 0.9);
+        ball.vx = dx / d * v; ball.vz = dz / d * v; ball.vy = 4;
+        al.kickWait = 1.5;
+        this.sound('pop');
+      }
+      // the saucer's beam lifts anyone underneath it
+      const under = this.flying && Math.hypot(this.saucerX - al.x, this.saucerZ - al.z) < 4.5;
+      if (under && !al.lift) this.sound('giggle');
+      al.lift += ((under ? 1 : 0) - al.lift) * Math.min(1, dt * 2.5);
+      if (al.lift < 0.01) al.lift = 0;
+
+      let y = this.height(al.x, al.z), scale = al.scale, extraSpin = 0, tiltX = 0;
+      al.hop = moving ? Math.abs(Math.sin(t * 9 + al.ph)) * 0.22 : Math.sin(t * 2 + al.ph) * 0.03;
+      y += al.hop + al.lift * 3.2;
+      if (al.lift) extraSpin += t * 5 * al.lift;
+      if (dancing) {
+        y += Math.abs(Math.sin(t * 6 + al.ph)) * 0.45;
+        extraSpin += Math.sin(t * 3 + al.ph) * 1.2;
+        al.left.rotation.z = -2.5 + Math.sin(t * 12 + al.ph) * 0.4;
+      } else al.left.rotation.z = -0.35;
+      if (al.trick) {
+        al.tt += dt;
+        const k = Math.min(1, al.tt / 0.9);
+        if (al.trick === 'jump' || al.trick === 'colour') y += Math.sin(Math.PI * k) * 1.8;
+        if (al.trick === 'spin') extraSpin += k * Math.PI * 4;
+        if (al.trick === 'grow') scale *= 1 + Math.sin(Math.PI * k) * 0.9;
+        if (al.trick === 'flip') { y += Math.sin(Math.PI * k) * 1.6; tiltX = k * Math.PI * 2; }
+        if (k >= 1) al.trick = null;
+      }
+      al.g.position.set(al.x, y, al.z);
+      al.g.scale.setScalar(scale);
+      al.g.lookAt(look[0], y, look[1]);
+      al.g.rotateY(extraSpin);
+      if (tiltX) { al.g.translateY(0.9 * scale); al.g.rotateX(tiltX); al.g.translateY(-0.9 * scale); }
+      al.right.rotation.z = 2.5 + Math.sin(t * 7 + al.ph) * 0.45;          // waving hello
+    }
+    for (let i = this.pops.length - 1; i >= 0; i--) {
+      const p = this.pops[i];
+      p.t += dt;
+      p.sp.position.set(p.al.g.position.x, p.al.g.position.y + 2.3 * p.al.scale + p.t * 0.9, p.al.g.position.z);
+      p.sp.material.opacity = Math.min(1, (1.6 - p.t) * 2);
+      p.sp.scale.setScalar(0.5 + Math.min(0.4, p.t));
+      if (p.t > 1.6) { this.scene.remove(p.sp); p.sp.material.dispose(); this.pops.splice(i, 1); }
     }
   }
 
+  // A beach ball: walk into it to kick it, and the aliens kick it back.
+  _buildBall() {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 128;
+    const c = cv.getContext('2d');
+    ['#ff4a4a', '#ffffff', '#3a8aff', '#ffffff', '#ffd83a', '#ffffff'].forEach((col, i) => { c.fillStyle = col; c.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 128); });
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }));
+    mesh.userData.ball = true;
+    this.scene.add(mesh);
+    const ball = this.ball = { mesh, x: -2.5, z: -6, y: 0, vx: 0, vz: 0, vy: 0 };
+    this.anim.push((t, dt) => {
+      // you kick it by walking (or flying low) into it
+      const dx = ball.x - this.px, dz = ball.z - this.pz, d = Math.hypot(dx, dz);
+      if (d < 1.4 && !this.flying && ball.y < 1.5) {
+        const k = d || 1;
+        ball.vx = dx / k * 11; ball.vz = dz / k * 11; ball.vy = 5;
+        ball.x = this.px + dx / k * 1.45; ball.z = this.pz + dz / k * 1.45;
+        this.sound('pop');
+      }
+      ball.x += ball.vx * dt; ball.z += ball.vz * dt;
+      const drag = Math.exp(-0.9 * dt);
+      ball.vx *= drag; ball.vz *= drag;
+      ball.vy -= 12 * dt;
+      ball.y += ball.vy * dt;
+      if (ball.y <= 0) { ball.y = 0; ball.vy = Math.abs(ball.vy) > 1.5 ? -ball.vy * 0.55 : 0; }
+      const far = Math.hypot(ball.x, ball.z);
+      if (far > 70) { ball.x *= 70 / far; ball.z *= 70 / far; ball.vx *= -0.5; ball.vz *= -0.5; }
+      mesh.position.set(ball.x, this.height(ball.x, ball.z) + 0.5 + ball.y, ball.z);
+      mesh.rotation.x += ball.vz * dt * 2; mesh.rotation.z -= ball.vx * dt * 2;
+    });
+  }
+
+  // The flying saucer: parked nearby until you climb in, then yours to fly.
   _buildSaucer() {
     const g = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.SphereGeometry(2.4, 28, 14), new THREE.MeshStandardMaterial({ color: 0xb8c0cc, metalness: 0.7, roughness: 0.3 }));
@@ -1096,34 +1281,84 @@ export class SurfaceView {
       l.position.set(Math.cos(i / 8 * 6.283) * 2.0, -0.2, Math.sin(i / 8 * 6.283) * 2.0);
       g.add(l); lights.push(l);
     }
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(4.2, 12, 24, 1, true), new THREE.MeshBasicMaterial({
+      color: 0xa0f0ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+    }));
+    beam.position.y = -6.2;
+    beam.visible = false;
+    g.add(beam);
+    g.traverse((o) => { o.userData.saucer = true; });
     this.scene.add(g);
-    this.anim.push((t) => {
-      const a = t * 0.25;
-      g.position.set(Math.sin(a) * 34, this.eyeY + 11 + Math.sin(t * 0.9) * 1.5, -30 + Math.cos(a) * 16);
+    this.saucer = g;
+    this.saucerX = -7; this.saucerZ = -11;
+    this.flyAlt = 0; this.flyTarget = 7; this.lift = 0;
+    if (this.opts.flying) { this.flying = true; this.flyAlt = 7; }
+    this.anim.push((t, dt) => {
+      if (this.flying) {
+        // sits just ahead of and below your eye, so you see it as you steer
+        const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+        this.saucerX = this.px - sin * 9; this.saucerZ = this.pz - cos * 9;
+        const y = this.eyeY + this.flyAlt - 3.2;
+        g.position.set(this.saucerX, Math.max(y, this.height(this.saucerX, this.saucerZ) + 2.2), this.saucerZ);
+        g.rotation.z = -this.move.x * 0.25;
+        g.rotation.x = this.move.y * 0.18;
+        beam.scale.y = Math.max(0.3, (g.position.y - this.height(this.saucerX, this.saucerZ)) / 12);
+        beam.position.y = -6.2 * beam.scale.y;
+      } else {
+        g.position.set(this.saucerX, this.height(this.saucerX, this.saucerZ) + 1.3 + Math.sin(t * 1.6) * 0.15, this.saucerZ);
+        g.rotation.x = g.rotation.z = 0;
+      }
+      beam.visible = !!this.flying;
       g.rotation.y = t * 1.5;
-      g.rotation.z = Math.sin(t * 0.9) * 0.08;
       lights.forEach((l, i) => l.material.color.setHex(((t * 4 + i) | 0) % 2 ? 0xffe060 : 0xff5080));
     });
+  }
+
+  nearSaucer() { return !!this.saucer && !this.flying && Math.hypot(this.saucerX - this.px, this.saucerZ - this.pz) < 9; }
+  toggleSaucer() {
+    if (!this.saucer) return;
+    if (this.flying) { this.flying = false; this.sound('land'); }
+    else if (this.nearSaucer()) { this.flying = true; this.flyTarget = 7; this.sound('whoosh'); }
+  }
+  setLift(v) { this.lift = v; }
+  ui() { return { aliens: !!this.aliens, saucer: !!this.saucer, near: this.nearSaucer(), flying: !!this.flying }; }
+
+  _tap(e) {
+    const r = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    const targets = [...(this.aliens || []).map((a) => a.g), ...(this.saucer ? [this.saucer] : [])];
+    const hit = ray.intersectObjects(targets, true).find((h) => h.object.userData.alien || h.object.userData.saucer);
+    if (!hit) return;
+    if (hit.object.userData.alien) this._tapAlien(hit.object.userData.alien);
+    else this.toggleSaucer();
   }
 
   // ---- looking around -------------------------------------------------------
   _bindLook() {
     let last = null;
-    this._down = (e) => { last = { x: e.clientX, y: e.clientY, id: e.pointerId }; };
+    let start = null;
+    this._down = (e) => { last = { x: e.clientX, y: e.clientY, id: e.pointerId }; start = { x: e.clientX, y: e.clientY, t: performance.now() }; };
     this._move = (e) => {
       if (!last || e.pointerId !== last.id) return;
       this.yaw += (e.clientX - last.x) * 0.004;
       this.pitch = Math.min(1.45, Math.max(-0.45, this.pitch + (e.clientY - last.y) * 0.004));
       last.x = e.clientX; last.y = e.clientY;
     };
-    this._up = () => { last = null; };
+    this._up = (e) => {
+      // a quick touch that didn't drag is a tap on whatever is under the finger
+      if (last && start && e && e.pointerId === last.id && e.type === 'pointerup' &&
+          Math.hypot(e.clientX - start.x, e.clientY - start.y) < 14 && performance.now() - start.t < 600) this._tap(e);
+      last = null;
+    };
     this.canvas.addEventListener('pointerdown', this._down);
     window.addEventListener('pointermove', this._move);
     window.addEventListener('pointerup', this._up);
     window.addEventListener('pointercancel', this._up);
   }
 
-  jump() { if (this.jumpY === 0) this.vy = 4.6; }   // the same push-off everywhere; gravity decides the rest
+  jump() { if (this.jumpY === 0 && !this.flying) { this.vy = 4.6; this.sound('boing'); } }   // the same push-off everywhere; gravity decides the rest
 
   update(dt) {
     this.t += dt;
@@ -1133,7 +1368,7 @@ export class SurfaceView {
     // walking (or flying, over clouds): the pad pushes you along the way you face
     const mv = this.move, cloud = this.cfg.ground.kind === 'cloud';
     if (mv.x || mv.y) {
-      const sp = (cloud ? 34 : 8) * dt, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+      const sp = (this.flying ? 20 : cloud ? 34 : 8) * dt, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       const f = -mv.y, r = mv.x;
       this.px += (-sin * f + cos * r) * sp;
       this.pz += (-cos * f - sin * r) * sp;
@@ -1143,14 +1378,19 @@ export class SurfaceView {
     if (!cloud) {
       const floor = Math.max(this.height(this.px, this.pz), this.wetLevel ?? -1e9) + 1.7;
       this.eyeY += (floor - this.eyeY) * Math.min(1, dt * 10);
-      if (mv.x || mv.y) this.eyeY += Math.sin(this.t * 11) * 0.012;      // a little bounce in your step
+      if ((mv.x || mv.y) && !this.flying) this.eyeY += Math.sin(this.t * 11) * 0.012;      // a little bounce in your step
     }
     if (this.jumpY > 0 || this.vy > 0) {
       this.vy -= this.g * dt;
       this.jumpY += this.vy * dt;
       if (this.jumpY <= 0) { this.jumpY = 0; this.vy = 0; }
     }
-    this.camera.position.set(this.px, this.eyeY + this.jumpY, this.pz);
+    if (this.saucer) {
+      if (this.flying) this.flyTarget = Math.min(70, Math.max(4, this.flyTarget + this.lift * 14 * dt));
+      this.flyAlt += ((this.flying ? this.flyTarget : 0) - this.flyAlt) * Math.min(1, dt * 3);
+      if (!this.flying && this.flyAlt < 0.02) this.flyAlt = 0;
+    }
+    this.camera.position.set(this.px, this.eyeY + this.jumpY + (this.flyAlt || 0), this.pz);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.dome.position.copy(this.camera.position);
     this.skyGroup.position.copy(this.camera.position);
