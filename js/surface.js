@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261220e';
-import { allBodies } from './data.js?v=20261220e';
+import { buildSurfaceTexture } from './textures.js?v=20261220f';
+import { allBodies } from './data.js?v=20261220f';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -249,8 +249,71 @@ const tint = (hex, toHex, k) => new THREE.Color(hex).lerp(new THREE.Color(toHex)
 const times = (x) => (x >= 10 ? Math.round(x) : x >= 2 ? x.toFixed(1).replace(/\.0$/, '') : x.toFixed(1));
 const isStarLike = (b) => /star|black hole/i.test(b.type || '');
 
+// Just for fun: "standing" on a star, on its seething top layer of glowing gas.
+function starSurface(b) {
+  const color = b.color || 0xffd27a;
+  const parent = b.parent ? BODIES.get(b.parent) : null;
+  const notes = ['Just for fun! A star has no solid ground and is thousands of degrees hot, so nobody could ever stand here. This is its bubbling, glowing top layer of gas.'];
+  const k = b.radiusKm / 696340;
+  if (b.id !== 'sun') {
+    notes.push(k >= 1.5 ? `${b.name} is about ${times(k)} times as wide as our Sun.`
+      : k <= 0.67 ? `${b.name} is about ${times(1 / k)} times smaller than our Sun.` : `${b.name} is about the same size as our Sun.`);
+  }
+  const bodies = [], slots = [[8, 36], [30, 50], [52, 32], [74, 46], [-16, 52]];
+  if (b.id === 'sun') {
+    [['Mercury', 0xd8d0c8], ['Venus', 0xfff2c8], ['Earth', 0x9cc8ff], ['Jupiter', 0xf0d8b0]].forEach(([name, c], i) =>
+      bodies.push({ kind: 'point', name, color: c, az: slots[i][0], alt: slots[i][1] }));
+    notes.push('From here the planets are only tiny points of light.');
+  }
+  if (parent) {
+    const kind = /black hole/i.test(parent.type || '') ? 'blackhole' : 'star';
+    bodies.push({ kind, name: parent.name, color: parent.color, deg: Math.max(1.2, Math.min(40, angDeg(parent.radiusKm, b.distanceKm))), az: 14, alt: 38 });
+    notes.push(`${parent.name} hangs in the sky.`);
+  }
+  (b.moons || []).slice(0, 5).forEach((m, i) => {
+    const deg = Math.min(30, angDeg(m.radiusKm, m.distanceKm || 1e12));
+    if (/black hole/i.test(m.type || '')) return;
+    if (m.type === 'Star') bodies.push({ kind: 'star', name: m.name, color: m.color, deg: Math.max(0.4, deg), az: slots[i][0], alt: slots[i][1] });
+    else bodies.push({ kind: 'body', id: m.id, name: m.name, deg, az: slots[i][0], alt: slots[i][1] });
+  });
+  if ((b.moons || []).length) notes.push(`${b.moons.slice(0, 5).map((m) => m.name).join(', ')} can be seen in the sky.`);
+  return {
+    title: `On the surface of ${b.id === 'sun' ? 'the Sun' : b.name}`,
+    note: notes.join(' '),
+    sky: { top: shade(color, 0.1), horizon: shade(color, 0.7) },
+    fog: [shade(color, 0.8), 70, 900],
+    ground: { kind: 'cloud', colors: [shade(color, 0.45), color, tint(color, 0xffffff, 0.7)], amp: 9, freq: 0.014, glow: [color, 0.85], hover: 7 },
+    sun: sunAt(1, { visible: false, color, intensity: 1.4, alt: 70 }),
+    ambient: [color, 1.5],
+    embers: tint(color, 0xffffff, 0.4),
+    prominences: tint(color, 0xffffff, 0.25),
+    bodies, auto: true
+  };
+}
+
+// Just for fun: hovering over the glowing disc of gas around a black hole.
+function blackHoleSurface(b) {
+  const c = b.discColor || 0xffb060;
+  const bodies = [{ kind: 'blackhole', name: b.name, color: c, deg: 46, az: 0, alt: 31 }];
+  (b.moons || []).forEach((m) => bodies.push({ kind: 'star', name: m.name, color: m.color, deg: 16, az: 72, alt: 30 }));
+  return {
+    title: `Hovering over the disc of ${b.name}`,
+    note: 'Just for fun! Nothing could survive here. The glowing floor is the accretion disc: gas spiralling in at close to the speed of light and heated to millions of degrees. The black circle ahead is the event horizon, the edge that nothing, not even light, can come back from. A black hole has no surface to land on.',
+    sky: { top: 0x000000, horizon: 0x000000, stars: true },
+    fog: [0x0a0402, 250, 1500],
+    ground: { kind: 'cloud', colors: [shade(c, 0.35), c, tint(c, 0xffffff, 0.8)], amp: 5, freq: 0.004, glow: [c, 0.8], hover: 16, swirl: true },
+    sun: sunAt(1, { visible: false, color: c, intensity: 0.9, alt: 60 }),
+    ambient: [c, 0.9],
+    embers: tint(c, 0xffffff, 0.5),
+    lookAz: 0, lookAlt: 20,
+    bodies, auto: true
+  };
+}
+
 function autoSurface(b) {
-  if (!b || b.id === 'sun' || isStarLike(b)) return null;
+  if (!b) return null;
+  if (/black hole/i.test(b.type || '')) return blackHoleSurface(b);
+  if (b.type === 'Star') return starSurface(b);
   const parent = b.parent ? BODIES.get(b.parent) : null;
   if (parent && /black hole/i.test(parent.type || '')) return null;
   const host = parent && parent.type === 'Star' ? parent : null;       // planet of another star
@@ -408,6 +471,22 @@ function glowTexture() {
   ctx.fillRect(0, 0, 128, 128);
   return (_glowTex = new THREE.CanvasTexture(cv));
 }
+let _haloTex = null;
+function haloTexture() {            // bright ring of bent light hugging a black hole
+  if (_haloTex) return _haloTex;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 512;
+  const ctx = cv.getContext('2d'), r0 = 256 / 1.9;
+  const g = ctx.createRadialGradient(256, 256, r0, 256, 256, 256);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.03, 'rgba(255,255,255,1)');
+  g.addColorStop(0.15, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.4)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  return (_haloTex = new THREE.CanvasTexture(cv));
+}
 function labelSprite(text) {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 96;
@@ -452,6 +531,7 @@ export class SurfaceView {
     if (cfg.liquid) this._buildLiquid();
     if (cfg.volcano) this._buildVolcano();
     if (cfg.embers) this._buildEmbers();
+    if (cfg.prominences) this._buildProminences();
     if (cfg.rings) this._buildRings();
     if (cfg.trees) this._buildTrees();
     if (cfg.houses) this._buildHouses();
@@ -526,8 +606,9 @@ export class SurfaceView {
 
     if (cloud) {
       // drift the cloud deck slowly and hover well above it
-      this.eyeY = g.amp + 14;
-      this.anim.push((t) => { ground.position.x = Math.sin(t * 0.02) * 60; });
+      this.eyeY = g.amp + (g.hover ?? 14);
+      if (g.swirl) this.anim.push((t) => { ground.position.x = -((t * 40) % 300); });   // gas racing past
+      else this.anim.push((t) => { ground.position.x = Math.sin(t * 0.02) * 60; });
     } else {
       this.eyeY = this.height(0, 0) + 1.7;
     }
@@ -624,6 +705,21 @@ export class SurfaceView {
         const s = SKY_D * Math.tan(w * 2.2 * DEG);
         sp.scale.set(s, s, 1);
         this._placeSky(sp, dir);
+      } else if (b.kind === 'star' || b.kind === 'blackhole') {
+        w = shownDeg(b.deg);
+        const rad = SKY_D * Math.tan(w * DEG / 2);
+        const hole = b.kind === 'blackhole';
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(rad, 48, 32),
+          new THREE.MeshBasicMaterial({ color: hole ? 0x000000 : (b.color || 0xffffff), fog: false, toneMapped: hole }));
+        this._placeSky(ball, dir);
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: hole ? haloTexture() : glowTexture(), color: b.color || 0xffffff,
+          transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+        }));
+        // the halo sprite sits at the same distance, so the ball hides its middle
+        const gs = hole ? rad * 2 * 1.9 : rad * 5;
+        glow.scale.set(gs, gs, 1);
+        this._placeSky(glow, dir, hole ? SKY_D : SKY_D * 1.01);
       } else {
         w = shownDeg(b.deg);
         const rad = SKY_D * Math.tan(w * DEG / 2);
@@ -777,6 +873,24 @@ export class SurfaceView {
     });
   }
 
+  // Great glowing loops of gas arching up from a star's surface.
+  _buildProminences() {
+    const r = this.rand, mat = new THREE.MeshBasicMaterial({
+      color: this.cfg.prominences, transparent: true, opacity: 0.75, fog: false, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false
+    });
+    for (let i = 0; i < 6; i++) {
+      const R = 18 + r() * 40, d = 110 + r() * 260, dir = dirFrom(-80 + i * 32 + r() * 14, 0);
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(R, R * 0.045, 8, 40, Math.PI), mat);
+      arc.position.set(dir.x * d, -2, dir.z * d);
+      arc.rotation.y = r() * Math.PI;
+      arc.scale.y = 0.8 + r() * 0.9;
+      this.scene.add(arc);
+      const ph = r() * 6, sy = arc.scale.y;
+      this.anim.push((t) => { arc.scale.y = sy * (1 + 0.12 * Math.sin(t * 0.8 + ph)); });
+    }
+  }
+
   _buildEmbers() {
     const N = 500, pos = new Float32Array(N * 3), r = rng(77), sp = [];
     for (let i = 0; i < N; i++) {
@@ -786,7 +900,7 @@ export class SurfaceView {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({
-      map: glowTexture(), color: 0xffb040, size: 1.6, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+      map: glowTexture(), color: this.cfg.embers === true ? 0xffb040 : this.cfg.embers, size: 1.6, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
     }));
     pts.frustumCulled = false;
     this.scene.add(pts);
@@ -990,7 +1104,7 @@ export class SurfaceView {
       const m = o.material;
       if (m) {
         // surface textures are shared with the space view, so only free our own
-        if (m.map && m.map !== _glowTex && !o.isMesh) m.map.dispose();
+        if (m.map && m.map !== _glowTex && m.map !== _haloTex && !o.isMesh) m.map.dispose();
         m.dispose();
       }
     });
