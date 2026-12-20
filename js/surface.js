@@ -3,7 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261220d';
+import { buildSurfaceTexture } from './textures.js?v=20261220e';
+import { allBodies } from './data.js?v=20261220e';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -13,7 +14,7 @@ const DEG = Math.PI / 180;
 // World settings. Angles: az 0 is straight ahead at the start, alt is height
 // above the horizon. `deg` is the real angular width as seen from the ground.
 // ---------------------------------------------------------------------------
-const sunAt = (au, extra = {}) => ({ deg: SUN_DEG / au, az: -38, alt: 28, color: 0xfff4dc, intensity: 2.6, ...extra });
+const sunAt = (au, extra = {}) => ({ deg: SUN_DEG / au, az: -38, alt: 28, color: 0xfff4dc, intensity: 2.6, name: 'The Sun', ...extra });
 
 export const SURFACES = {
   mercury: {
@@ -130,6 +131,17 @@ export const SURFACES = {
     ambient: [0x8090b0, 0.5],
     bodies: [{ kind: 'body', id: 'charon', name: 'Charon', deg: 3.8, az: 20, alt: 34 }]
   },
+  titan: {
+    title: 'On the surface of Titan',
+    note: 'The only moon with thick air. A dim orange smog hides the Sun, Saturn and the stars, so nothing shows in the sky. The ground is dark sand and ice pebbles, and the lakes are real: they are liquid methane, not water.',
+    sky: { top: 0x6a4a1c, horizon: 0xc89a48 },
+    fog: [0xc09040, 40, 420],
+    ground: { colors: [0x3a2a14, 0x7a5a2c, 0xa8884a], amp: 4, freq: 0.014, rocks: 380, rockColor: 0x6a5a3a },
+    sun: sunAt(9.5, { visible: false, color: 0xffc070, intensity: 1.0, alt: 50 }),
+    ambient: [0xd8a050, 1.2],
+    liquid: { level: -1.3, color: 0x1a1208 },
+    bodies: []
+  },
   io: {
     title: 'On the surface of Io',
     note: 'The most volcanic place in the Solar System: yellow sulphur ground, lakes of real lava and volcanoes that shoot plumes hundreds of kilometres high. Jupiter fills a huge patch of sky.',
@@ -147,7 +159,7 @@ export const SURFACES = {
     sky: { top: 0x2a78c8, horizon: 0xc8e8f0 },
     fog: [0xc8e8f0, 120, 900],
     ground: { colors: [0x2a7a4a, 0x58a850, 0xa8c868], amp: 6, freq: 0.012, rocks: 40, rockColor: 0x8a8a90 },
-    sun: sunAt(1, { deg: 0.56 }),
+    sun: sunAt(1, { deg: 0.56, name: 'Kepler-452' }),
     ambient: [0xc0e0ff, 1.2],
     trees: { n: 22, trunk: 0x5a3a6a, leaf: 0x28a8a0 },
     aliens: { color: 0x58d868, n: 5 },
@@ -161,7 +173,7 @@ export const SURFACES = {
     sky: { top: 0x5a3458, horizon: 0xf0b0a0 },
     fog: [0xe8a898, 110, 800],
     ground: { colors: [0x5a2a4a, 0x9a4a6a, 0xd890a0], amp: 6, freq: 0.012, rocks: 60, rockColor: 0x6a4a5a },
-    sun: sunAt(1, { deg: 1.53, color: 0xff9a6a, intensity: 2.2 }),
+    sun: sunAt(1, { deg: 1.53, color: 0xff9a6a, intensity: 2.2, name: 'L 98-59' }),
     ambient: [0xffb0a0, 1.1],
     trees: { n: 20, trunk: 0x3a2a4a, leaf: 0x2a2a3a },
     aliens: { color: 0xb070f0, n: 5 },
@@ -180,7 +192,7 @@ export const SURFACES = {
     sky: { top: 0x3a1c2a, horizon: 0xd88a68 },
     fog: [0xd08462, 110, 800],
     ground: { colors: [0x3a2a22, 0x7a5a40, 0xb89868], amp: 6, freq: 0.013, rocks: 160, rockColor: 0x4a3a30 },
-    sun: sunAt(1, { deg: 1.5, color: 0xff7a4a, intensity: 2.0 }),
+    sun: sunAt(1, { deg: 1.5, color: 0xff7a4a, intensity: 2.0, name: 'Proxima Centauri' }),
     ambient: [0xff9a78, 1.0],
     trees: { n: 14, trunk: 0x2a2020, leaf: 0x181818 },
     aliens: { color: 0xf0a030, n: 4 },
@@ -196,7 +208,7 @@ export const SURFACES = {
     sky: { top: 0x140404, horizon: 0x6a1c08 },
     fog: [0x5a1808, 60, 600],
     ground: { colors: [0x180c08, 0x3a2018, 0x6a4030], amp: 6, freq: 0.016, rocks: 300, rockColor: 0x201410 },
-    sun: sunAt(1, { deg: 7.2, color: 0xff7a40, intensity: 2.4, az: -46, alt: 30 }),
+    sun: sunAt(1, { deg: 7.2, color: 0xff7a40, intensity: 2.4, az: -46, alt: 30, name: 'L 98-59' }),
     ambient: [0xff7030, 0.9],
     lava: { level: -1.2 },
     volcano: { az: 18, dist: 170 },
@@ -211,12 +223,138 @@ export const SURFACES = {
     sky: { top: 0x3a0a04, horizon: 0xff8a30 },
     fog: [0xf07a28, 60, 800],
     ground: { kind: 'cloud', colors: [0x8a1404, 0xe8500c, 0xffc040], amp: 24, freq: 0.007, glow: [0xff4a08, 0.75] },
-    sun: sunAt(1, { deg: 31, color: 0xfff0d0, intensity: 3.0, az: 14, alt: 30 }),
+    sun: sunAt(1, { deg: 31, color: 0xfff0d0, intensity: 3.0, az: 14, alt: 30, name: 'WASP-121' }),
     ambient: [0xff8a40, 1.6],
     embers: true,
     bodies: []
   }
 };
+
+// ---------------------------------------------------------------------------
+// Every other planet, dwarf planet and moon gets a view worked out from its
+// data: what the ground is made of, how big its sun looks, and which bodies
+// (its planet, its moons, its sister moons) would hang in the sky.
+// ---------------------------------------------------------------------------
+const BODIES = new Map(allBodies().map((b) => [b.id, b]));
+const CLOUDS = {
+  jupiter: [0x9a6a40, 0xd8b88a, 0xf2e0bc],
+  saturn: [0xb8a070, 0xe6d2a0, 0xf6ecc8],
+  uranus: [0x6ab8c0, 0x9cd8dc, 0xd0f0f0],
+  neptune: [0x1c3c9a, 0x3c68d0, 0xa8c8f8],
+  venusian: [0x8a6a30, 0xd8b878, 0xf4e4b8]
+};
+const angDeg = (radiusKm, distKm) => 2 * Math.atan(radiusKm / Math.max(distKm, radiusKm * 1.02)) / DEG;
+const shade = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
+const tint = (hex, toHex, k) => new THREE.Color(hex).lerp(new THREE.Color(toHex), k).getHex();
+const times = (x) => (x >= 10 ? Math.round(x) : x >= 2 ? x.toFixed(1).replace(/\.0$/, '') : x.toFixed(1));
+const isStarLike = (b) => /star|black hole/i.test(b.type || '');
+
+function autoSurface(b) {
+  if (!b || b.id === 'sun' || isStarLike(b)) return null;
+  const parent = b.parent ? BODIES.get(b.parent) : null;
+  if (parent && /black hole/i.test(parent.type || '')) return null;
+  const host = parent && parent.type === 'Star' ? parent : null;       // planet of another star
+  const planet = parent && !host ? parent : null;                      // this is a moon
+  const rogue = b.type === 'Rogue planet';
+  const gas = !!CLOUDS[b.surface] || /giant|jupiter|ringed/i.test(b.type || '');
+  const notes = [];
+
+  // --- its sun
+  let sun, sunName = 'The Sun';
+  if (host) {
+    sunName = host.name;
+    const deg = angDeg(host.radiusKm, b.distanceKm);
+    sun = sunAt(1, { deg, color: host.color || 0xfff4dc, intensity: 2.3 });
+    const k = deg / SUN_DEG;
+    notes.push(k < 0.8 ? `${host.name} looks about ${times(1 / k)} times smaller than our Sun does from Earth.`
+      : `${host.name} looks about ${times(k)} times as wide as our Sun does from Earth.`);
+  } else {
+    const au = (planet || b).distanceAU || 1;
+    sun = sunAt(au, { intensity: Math.min(2.6, Math.max(1.0, 2.6 * Math.pow(Math.min(1, 1 / au), 0.2))) });
+    if (au > 60) notes.push(`From ${Math.round(au)} times Earth's distance, the Sun is only the brightest star in the sky.`);
+    else if (au > 1.3) notes.push(`The Sun looks about ${times(au)} times smaller than it does from Earth.`);
+    else if (au < 0.8) notes.push(`The Sun looks about ${times(1 / au)} times wider than it does from Earth.`);
+  }
+  sun.name = sunName;
+  if (rogue) {
+    Object.assign(sun, { visible: false, intensity: 0.35 });
+    notes.length = 0;
+    notes.push('A real rogue planet drifts between the stars with no sun at all, so its sky is nothing but starlight.');
+  }
+
+  // --- what else is in its sky
+  const bodies = [], slots = [[10, 34], [30, 48], [50, 30], [70, 44]];
+  if (planet) {
+    const deg = angDeg(planet.radiusKm, b.distanceKm);
+    const w = shownDeg(deg);
+    bodies.push({ kind: 'body', id: planet.id, name: planet.name, deg, az: 20, alt: Math.max(32, w / 2 + 10) });
+    notes.push(`${planet.name} looks about ${times(deg / 0.52)} times as wide as our Moon does from Earth.`);
+    const sibs = (planet.moons || []).filter((m) => m.id !== b.id && !isStarLike(m))
+      .sort((p, q) => q.radiusKm - p.radiusKm).slice(0, 3);
+    sibs.forEach((m, i) => bodies.push({
+      kind: 'body', id: m.id, name: m.name,
+      deg: Math.min(3, angDeg(m.radiusKm, Math.abs(m.distanceKm - b.distanceKm))),
+      az: 20 + (w / 2 + 14 + i * 16), alt: [24, 42, 30][i]
+    }));
+  } else {
+    const moons = (b.moons || []).filter((m) => !isStarLike(m)).sort((p, q) => q.radiusKm - p.radiusKm).slice(0, 4);
+    moons.forEach((m, i) => bodies.push({
+      kind: 'body', id: m.id, name: m.name,
+      deg: angDeg(m.radiusKm, Math.max(m.distanceKm - b.radiusKm, m.radiusKm * 2)), az: slots[i][0], alt: slots[i][1]
+    }));
+    if (moons.length) notes.push(`${moons.map((m) => m.name).join(', ')} ${moons.length > 1 ? 'are' : 'is'} in the sky.`);
+  }
+  if (host) {
+    const sibs = (host.moons || []).filter((m) => m.id !== b.id && !isStarLike(m))
+      .sort((p, q) => Math.abs(p.distanceKm - b.distanceKm) - Math.abs(q.distanceKm - b.distanceKm)).slice(0, 3);
+    sibs.forEach((m, i) => bodies.push({
+      kind: 'body', id: m.id, name: m.name,
+      deg: Math.min(3, angDeg(m.radiusKm, Math.abs(m.distanceKm - b.distanceKm))), az: slots[i][0], alt: slots[i][1]
+    }));
+    if (sibs.length) notes.push('Its sister planets pass by as bright discs.');
+  }
+
+  // --- the ground, or clouds
+  let ground, sky, fog, ambient, title;
+  if (gas) {
+    const c = CLOUDS[b.surface] || [shade(b.color, 0.55), b.color, tint(b.color, 0xffffff, 0.5)];
+    ground = { kind: 'cloud', colors: c, amp: 18, freq: 0.006 };
+    sky = { top: shade(c[0], 0.45), horizon: c[2] };
+    fog = [tint(c[2], c[1], 0.3), 100, 1000];
+    ambient = [c[2], 1.4];
+    title = `Floating in the clouds of ${b.name}`;
+    notes.unshift('A gas world with no ground to stand on, so this is the view from among its clouds.');
+  } else {
+    const base = b.color || 0x888888;
+    const icy = b.surface === 'icy' || b.surface === 'enceladus';
+    let colors;
+    if (b.surface === 'mars') colors = [0x6e3418, 0xa8552a, 0xc98250];
+    else if (b.surface === 'pluto') colors = [0x8a7458, 0xc8b89c, 0xf0e8dc];
+    else if (b.surface === 'enceladus') colors = [0xa8c0d8, 0xe4eef8, 0xffffff];
+    else if (icy) colors = [tint(0x6a7684, base, 0.35), tint(0xbcc8d4, base, 0.35), tint(0xf2f6fa, base, 0.15)];
+    else colors = [shade(base, 0.42), shade(base, 0.82), tint(base, 0xffffff, 0.35)];
+    const small = b.radiusKm < 120;
+    ground = {
+      colors, amp: small ? 9 : icy ? 4 : 5.5, freq: small ? 0.022 : 0.016,
+      craters: b.surface === 'enceladus' ? 3 : icy ? 10 : 24, rocks: small ? 420 : 220, rockColor: shade(colors[1], 0.8)
+    };
+    sky = { top: 0x000000, horizon: 0x000000, stars: true };
+    title = `On the surface of ${b.name}`;
+    const frozen = icy || (!host && ((planet || b).distanceAU || 1) > 4);   // everything out past Jupiter is deep-frozen
+    notes.unshift(frozen ? 'Frozen ice and rock under a black, airless sky.' : 'Bare rock and dust under a black, airless sky.');
+  }
+  if (b.type === 'Hypothetical planet') notes.unshift('This planet has never been seen and may not exist.');
+  notes.push('The view is an artist\'s guess based on what is known.');
+  return { title, note: notes.join(' '), sky, fog, ground, sun, ambient, bodies, auto: true };
+}
+
+const _auto = new Map();
+export function getSurface(id) {
+  if (SURFACES[id]) return SURFACES[id];
+  if (!_auto.has(id)) _auto.set(id, autoSurface(BODIES.get(id)));
+  return _auto.get(id);
+}
+export const landableIds = () => [...BODIES.keys()].filter((id) => getSurface(id));
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -274,7 +412,7 @@ function labelSprite(text) {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 96;
   const ctx = cv.getContext('2d');
-  ctx.font = '600 44px system-ui, -apple-system, sans-serif';
+  ctx.font = '700 54px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 10;
   ctx.fillStyle = '#ffffff';
@@ -283,18 +421,18 @@ function labelSprite(text) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
-  sp.scale.set(SKY_D * 0.2, SKY_D * 0.2 * 96 / 512, 1);
+  sp.scale.set(SKY_D * 0.3, SKY_D * 0.3 * 96 / 512, 1);
   sp.renderOrder = 20;
   return sp;
 }
 
 // ---------------------------------------------------------------------------
 export class SurfaceView {
-  constructor(canvas, id, getData) {
-    this.cfg = SURFACES[id];
+  constructor(canvas, id) {
+    this.cfg = getSurface(id);
     this.id = id;
     this.canvas = canvas;
-    this.getData = getData;
+    this.getData = (bid) => BODIES.get(bid);
     this.t = 0;
     this.anim = [];                       // per-frame callbacks
     this.scene = new THREE.Scene();
@@ -311,6 +449,7 @@ export class SurfaceView {
     this._buildLights();
     this._buildGround();
     if (cfg.lava) this._buildLava();
+    if (cfg.liquid) this._buildLiquid();
     if (cfg.volcano) this._buildVolcano();
     if (cfg.embers) this._buildEmbers();
     if (cfg.rings) this._buildRings();
@@ -359,6 +498,7 @@ export class SurfaceView {
     const col = new Float32Array(pos.count * 3);
     const c0 = new THREE.Color(g.colors[0]), c1 = new THREE.Color(g.colors[1]), c2 = new THREE.Color(g.colors[2]);
     const tmp = new THREE.Color(), lavaLevel = this.cfg.lava ? this.cfg.lava.level : null;
+    const wetLevel = lavaLevel ?? (this.cfg.liquid ? this.cfg.liquid.level : null);
     const s = this.seed % 1000;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
@@ -406,7 +546,7 @@ export class SurfaceView {
         e.set(r() * 0.6, r() * 6.28, r() * 0.6);
         q.setFromEuler(e);
         p.set(x, this.height(x, z) + sc.y * 0.3, z);
-        if (lavaLevel !== null && p.y < lavaLevel + 0.4) sc.setScalar(0.0001);   // no rocks floating on lava
+        if (wetLevel !== null && p.y < wetLevel + 0.4) sc.setScalar(0.0001);   // no rocks floating on lava
         m.compose(p, q, sc);
         rocks.setMatrixAt(i, m);
       }
@@ -473,6 +613,7 @@ export class SurfaceView {
       const gs = Math.max(rad * 5, SKY_D * 0.16);
       glow.scale.set(gs, gs, 1);
       this._placeSky(glow, this.sunDir, SKY_D * 1.01);
+      this._placeSky(labelSprite(sun.name || 'The Sun'), dirFrom(sun.az, sun.alt - w / 2 - 2.2));
     }
     for (const b of this.cfg.bodies || []) {
       const dir = dirFrom(b.az, b.alt);
@@ -497,9 +638,23 @@ export class SurfaceView {
         mesh.rotation.y = 1.2;
         this._placeSky(mesh, dir);
         this.anim.push((t) => { mesh.rotation.y = 1.2 + t * 0.01; });
+        if (data && data.rings) {
+          // moons orbit in the ring plane, so the rings are seen almost edge-on
+          const k = rad / data.radiusKm;
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(data.rings.innerKm * k, data.rings.outerKm * k, 96, 1),
+            new THREE.MeshBasicMaterial({ color: data.rings.color || 0xd9c7a0, transparent: true, opacity: 0.75, side: THREE.DoubleSide, fog: false, depthWrite: false })
+          );
+          const holder = new THREE.Group();
+          this._placeSky(holder, dir);
+          holder.lookAt(0, this.eyeY, 0);
+          ring.rotation.x = 82 * DEG;
+          ring.rotation.y = 0.25;
+          holder.add(ring);
+        }
       }
       const label = labelSprite(b.name);
-      this._placeSky(label, dirFrom(b.az, b.alt - w / 2 - 1.6));
+      this._placeSky(label, dirFrom(b.az, b.alt - w / 2 - 2.2));
     }
   }
 
@@ -562,6 +717,15 @@ export class SurfaceView {
       tex.offset.set(t * 0.006, t * 0.004);
       glowLight.intensity = 1.3 + Math.sin(t * 2.1) * 0.25;
     });
+  }
+
+  // A still, dark lake (Titan's methane seas).
+  _buildLiquid() {
+    const lake = new THREE.Mesh(new THREE.PlaneGeometry(760, 760),
+      new THREE.MeshStandardMaterial({ color: this.cfg.liquid.color, roughness: 0.15, metalness: 0.3 }));
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.y = this.cfg.liquid.level;
+    this.scene.add(lake);
   }
 
   _buildVolcano() {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261220d';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261220e';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,8 +9,8 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261220d';
-import { SURFACES, SurfaceView } from './surface.js?v=20261220d';
+} from './textures.js?v=20261220e';
+import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261220e';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -1293,14 +1293,14 @@ export class SolarSystem {
 
   // ---- Surface views -------------------------------------------------------
 
-  hasSurface(id) { return !!SURFACES[id]; }
+  hasSurface(id) { return !!getSurface(id); }
 
   enterSurface(id) {
-    if (!SURFACES[id] || this.surface) return null;
-    this.surface = new SurfaceView(this.canvas, id, (bid) => this.bodies.get(bid)?.data);
+    if (!getSurface(id) || this.surface) return null;
+    this.surface = new SurfaceView(this.canvas, id);
     this.controls.enabled = false;
     this.labelLayer.style.display = 'none';
-    return SURFACES[id];
+    return getSurface(id);
   }
 
   exitSurface() {
@@ -1313,7 +1313,7 @@ export class SolarSystem {
 
   // A small glowing pin on each world you can land on.
   _addLandingPins() {
-    for (const id of Object.keys(SURFACES)) {
+    for (const id of landableIds()) {
       const entry = this.bodies.get(id);
       if (!entry) continue;
       const r = entry.radius;
