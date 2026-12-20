@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261220b';
-import { allBodies, SUN } from './data.js?v=20261220b';
+import { SolarSystem } from './scene.js?v=20261220c';
+import { allBodies, SUN } from './data.js?v=20261220c';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -39,17 +39,20 @@ sys.setupAR(arButton);
 const speed = document.getElementById('speed');
 const speedReadout = document.getElementById('speed-readout');
 const speedFromSlider = (raw) => {
-  // Exponential ramp: fine control near 0 for the inner planets, and a
-  // top end around a million days/sec so the millennia-long orbits of
-  // Sedna, Planet Nine and FarFarOut are visible within seconds.
+  // Each equal step of the slider multiplies the speed by the same amount
+  // (0.1x at the left, then 1x, 10x, 100x ... up to a million days a second),
+  // so slow speeds get as much room on the slider as the huge ones.
   const t = Math.max(0, Math.min(1, parseInt(raw, 10) / 1000));
   if (t === 0) return 0;
-  return Math.round(Math.pow(t, 3) * 1_000_000);
+  const v = 0.1 * Math.pow(10, 7 * t);
+  const mag = Math.pow(10, Math.floor(Math.log10(v)) - 1);   // keep two significant figures
+  return Math.round(v / mag) * mag;
 };
 const fmtSpeed = (v) => {
   if (v >= 1_000_000) return (v / 1_000_000).toFixed(1) + 'M×';
   if (v >= 1_000) return (v / 1_000).toFixed(v >= 10_000 ? 0 : 1) + 'k×';
-  return v + '×';
+  if (v < 10) return parseFloat(v.toFixed(2)) + '×';
+  return Math.round(v) + '×';
 };
 const updateSpeedReadout = () => {
   const v = speedFromSlider(parseInt(speed.value, 10));
