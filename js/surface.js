@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261220f';
-import { allBodies } from './data.js?v=20261220f';
+import { buildSurfaceTexture } from './textures.js?v=20261220g';
+import { allBodies } from './data.js?v=20261220g';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -387,6 +387,15 @@ function autoSurface(b) {
     ambient = [c[2], 1.4];
     title = `Floating in the clouds of ${b.name}`;
     notes.unshift('A gas world with no ground to stand on, so this is the view from among its clouds.');
+    if (b.fiery) {                 // scorching gas giant: the clouds themselves glow
+      ground.colors = [0x8a1404, 0xe8500c, 0xffc040];
+      ground.glow = [0xff4a08, 0.75];
+      ground.amp = 24;
+      sky = { top: 0x3a0a04, horizon: 0xff8a30 };
+      fog = [0xf07a28, 60, 800];
+      ambient = [0xff8a40, 1.6];
+      notes.unshift('So hot that the clouds glow and sparks of vaporised metal drift past. Nothing could survive here.');
+    }
   } else {
     const base = b.color || 0x888888;
     const icy = b.surface === 'icy' || b.surface === 'enceladus';
@@ -408,7 +417,7 @@ function autoSurface(b) {
   }
   if (b.type === 'Hypothetical planet') notes.unshift('This planet has never been seen and may not exist.');
   notes.push('The view is an artist\'s guess based on what is known.');
-  return { title, note: notes.join(' '), sky, fog, ground, sun, ambient, bodies, auto: true };
+  return { title, note: notes.join(' '), sky, fog, ground, sun, ambient, bodies, embers: gas && b.fiery ? true : undefined, auto: true };
 }
 
 const _auto = new Map();

@@ -1234,6 +1234,39 @@ export const DWARF_PLANETS = [
       }
     ]
   },
+  {
+    id: 'kelt9',
+    name: 'KELT-9',
+    type: 'Star',
+    radiusKm: 1643000,      // ~2.36 R☉
+    distanceAU: 320,        // nominal — really about 670 light-years away
+    sceneDistanceOverride: 320,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 16,
+    tiltDeg: 0,
+    color: 0xaac4ff,        // blue-white, about 10,000 °C — nearly twice as hot as the Sun
+    description:
+      'A blazing blue-white star about 670 light-years away in the constellation Cygnus, the Swan. It is more than twice as wide as the Sun and, at around 10,000 °C, almost twice as hot. It spins so fast, once every 16 hours, that it bulges at the middle. It pours out fierce ultraviolet light onto its planet KELT-9b, the hottest planet ever found.',
+    moons: [
+      {
+        id: 'kelt9b', name: 'KELT-9b', type: 'Ultra-hot Jupiter',
+        radiusKm: 135000,         // ~1.9 Jupiter radii
+        sceneRadiusOverride: 1.4,
+        distanceKm: 5200000,      // 0.035 AU
+        orbitRadii: 2.7,
+        orbitalDays: 1.48,
+        rotationHours: 1.48 * 24, // tidally locked: one side always faces the star
+        tiltDeg: 0,
+        color: 0xff8a30,
+        surface: 'lava',
+        fiery: true,
+        description:
+          'The hottest planet ever discovered. Its day side reaches about 4,300 °C, which is hotter than most stars, including red dwarfs like Proxima Centauri. It is a gas giant nearly twice as wide as Jupiter and almost three times as heavy, and it races around its star in just a day and a half. Unusually, it loops over the star\'s poles instead of around its middle. It is so hot that molecules are ripped apart, and iron and titanium float in its air as gas. The star\'s glare is boiling the planet away, leaving a glowing tail behind it. It is not really on fire, as there is no oxygen to burn; it simply glows white-hot, and the flames here are drawn to show that.'
+      }
+    ]
+  },
 ];
 
 // Convenience flat list
