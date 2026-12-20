@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261220g';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261220h';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,8 +9,8 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261220g';
-import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261220g';
+} from './textures.js?v=20261220h';
+import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261220h';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -1302,6 +1302,8 @@ export class SolarSystem {
     this.labelLayer.style.display = 'none';
     return getSurface(id);
   }
+
+  setSurfaceMove(x, y) { if (this.surface) { this.surface.move.x = x; this.surface.move.y = y; } }
 
   exitSurface() {
     if (!this.surface) return;

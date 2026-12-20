@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261220g';
-import { allBodies, SUN } from './data.js?v=20261220g';
+import { SolarSystem } from './scene.js?v=20261220h';
+import { allBodies, SUN } from './data.js?v=20261220h';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -125,8 +125,42 @@ landBtn.addEventListener('click', () => {
   document.getElementById('surface-note').textContent = cfg.note;
   document.body.classList.add('on-surface');
   surfaceHud.classList.remove('hidden');
+  joy.classList.remove('hidden');
 });
+// Walking pad: push the knob the way you want to go.
+const joy = document.getElementById('joystick');
+const joyKnob = document.getElementById('joy-knob');
+let joyId = null;
+const joySet = (x, y) => {
+  joyKnob.style.transform = `translate(${x * 38}px, ${y * 38}px)`;
+  sys.setSurfaceMove(x, y);
+};
+const joyFrom = (e) => {
+  const r = joy.getBoundingClientRect();
+  let x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+  let y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  const d = Math.hypot(x, y);
+  if (d > 1) { x /= d; y /= d; }
+  joySet(x, y);
+};
+joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); joyFrom(e); e.preventDefault(); });
+joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyFrom(e); });
+const joyEnd = (e) => { if (e.pointerId === joyId) { joyId = null; joySet(0, 0); } };
+joy.addEventListener('pointerup', joyEnd);
+joy.addEventListener('pointercancel', joyEnd);
+// Arrow keys / WASD do the same on a keyboard.
+const keys = new Set();
+const keyMove = () => {
+  const x = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
+  const y = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
+  sys.setSurfaceMove(x, y);
+};
+window.addEventListener('keydown', (e) => { if (document.body.classList.contains('on-surface')) { keys.add(e.key); keyMove(); } });
+window.addEventListener('keyup', (e) => { if (keys.delete(e.key)) keyMove(); });
+
 document.getElementById('surface-back').addEventListener('click', () => {
+  joy.classList.add('hidden');
+  joySet(0, 0);
   sys.exitSurface();
   document.body.classList.remove('on-surface');
   surfaceHud.classList.add('hidden');

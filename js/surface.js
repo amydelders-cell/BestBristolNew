@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261220g';
-import { allBodies } from './data.js?v=20261220g';
+import { buildSurfaceTexture } from './textures.js?v=20261220h';
+import { allBodies } from './data.js?v=20261220h';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -523,6 +523,9 @@ export class SurfaceView {
     this.getData = (bid) => BODIES.get(bid);
     this.t = 0;
     this.anim = [];                       // per-frame callbacks
+    this.move = { x: 0, y: 0 };           // walking pad: x = sideways, y = back(+)/forward(-)
+    this.px = 0; this.pz = 0;
+    this.skyGroup = new THREE.Group();    // everything in the sky travels with the walker
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.cfg.sky.horizon);
     this.camera = new THREE.PerspectiveCamera(65, 1, 0.1, 80000);
@@ -536,6 +539,8 @@ export class SurfaceView {
     this._buildSky();
     this._buildLights();
     this._buildGround();
+    this.scene.add(this.skyGroup);
+    this.skyGroup.position.set(0, this.eyeY, 0);
     if (cfg.lava) this._buildLava();
     if (cfg.liquid) this._buildLiquid();
     if (cfg.volcano) this._buildVolcano();
@@ -588,6 +593,7 @@ export class SurfaceView {
     const c0 = new THREE.Color(g.colors[0]), c1 = new THREE.Color(g.colors[1]), c2 = new THREE.Color(g.colors[2]);
     const tmp = new THREE.Color(), lavaLevel = this.cfg.lava ? this.cfg.lava.level : null;
     const wetLevel = lavaLevel ?? (this.cfg.liquid ? this.cfg.liquid.level : null);
+    this.wetLevel = wetLevel;
     const s = this.seed % 1000;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
@@ -688,8 +694,7 @@ export class SurfaceView {
 
   _placeSky(obj, dir, dist = SKY_D) {
     obj.position.copy(dir).multiplyScalar(dist);
-    obj.position.y += this.eyeY;
-    this.scene.add(obj);
+    this.skyGroup.add(obj);
   }
 
   _buildSkyBodies() {
@@ -792,6 +797,7 @@ export class SurfaceView {
     holder.add(ring);
     ring.renderOrder = -5;
     this.scene.add(holder);
+    this.anim.push(() => { holder.position.x = this.px; holder.position.z = this.pz; });
   }
 
   // ---- fire and lava -------------------------------------------------------
@@ -1048,6 +1054,7 @@ export class SurfaceView {
       const hopper = r() < 0.5;
       this.anim.push((t) => {
         al.right.rotation.z = 2.5 + Math.sin(t * 7 + ph) * 0.45;     // waving hello
+        al.g.lookAt(this.px, al.g.position.y, this.pz);              // and turning to watch you walk
         al.g.position.y = y + (hopper ? Math.abs(Math.sin(t * 3 + ph)) * 0.25 : Math.sin(t * 2 + ph) * 0.03);
       });
     }
@@ -1098,9 +1105,25 @@ export class SurfaceView {
     for (const f of this.anim) f(this.t, dt);
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
     if (this.camera.aspect !== w / h) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
-    this.camera.position.set(0, this.eyeY, 0);
+    // walking (or flying, over clouds): the pad pushes you along the way you face
+    const mv = this.move, cloud = this.cfg.ground.kind === 'cloud';
+    if (mv.x || mv.y) {
+      const sp = (cloud ? 34 : 8) * dt, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+      const f = -mv.y, r = mv.x;
+      this.px += (-sin * f + cos * r) * sp;
+      this.pz += (-cos * f - sin * r) * sp;
+      const lim = cloud ? 650 : 300, d = Math.hypot(this.px, this.pz);
+      if (d > lim) { this.px *= lim / d; this.pz *= lim / d; }
+    }
+    if (!cloud) {
+      const floor = Math.max(this.height(this.px, this.pz), this.wetLevel ?? -1e9) + 1.7;
+      this.eyeY += (floor - this.eyeY) * Math.min(1, dt * 10);
+      if (mv.x || mv.y) this.eyeY += Math.sin(this.t * 11) * 0.012;      // a little bounce in your step
+    }
+    this.camera.position.set(this.px, this.eyeY, this.pz);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.dome.position.copy(this.camera.position);
+    this.skyGroup.position.copy(this.camera.position);
   }
 
   dispose() {
