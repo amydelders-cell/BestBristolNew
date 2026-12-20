@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261219t';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261220a';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,7 +9,7 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261219t';
+} from './textures.js?v=20261220a';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -439,6 +439,78 @@ export class SolarSystem {
     this._addLabel(data.id, data.name, data.type === 'Dwarf planet' ? 'dwarf' : 'planet');
   }
 
+  // An inhabited-looking world: daylight comes from its own star (which sits
+  // along -x of the planet's orbit frame) and the night side twinkles with
+  // city lights scattered over the land.
+  _makeLivingWorldMaterial(data) {
+    const map = buildSurfaceTexture(data);
+    const src = map.image, W = src.width, H = src.height;
+    const px = src.getContext('2d').getImageData(0, 0, W, H).data;
+    const isLand = (x, y) => {
+      if (y < H * 0.12 || y > H * 0.88) return false;            // keep off the polar ice
+      const i = ((y | 0) * W + ((x | 0) + W) % W) * 4;
+      const r = px[i], g = px[i + 1], b = px[i + 2];
+      return !(b > r * 1.15 && b > g * 1.05) && r + g + b < 600; // not sea, not ice or cloud
+    };
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    let seed = 452;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) / 2;
+    const dot = (x, y, a, size) => {
+      if (!isLand(x, y)) return;
+      ctx.fillStyle = `rgba(255,${200 + (rnd() * 40 | 0)},${120 + (rnd() * 60 | 0)},${a})`;
+      ctx.fillRect(x, y, size, size);
+    };
+    for (let c = 0, tries = 0; c < 170 && tries < 6000; tries++) {    // cities
+      const cx = rnd() * W, cy = H * (0.14 + rnd() * 0.72);
+      if (!isLand(cx, cy)) continue;
+      c++;
+      const spread = 2 + rnd() * 7, n = 12 + rnd() * 55;
+      for (let k = 0; k < n; k++) dot(cx + gauss() * spread, cy + gauss() * spread * 0.8, 0.4 + rnd() * 0.5, rnd() < 0.08 ? 2 : 1);
+    }
+    for (let k = 0; k < 2600; k++) dot(rnd() * W, rnd() * H, 0.25 + rnd() * 0.4, 1); // towns and villages
+    const lights = new THREE.CanvasTexture(cv);
+    lights.colorSpace = THREE.SRGBColorSpace;
+
+    return new THREE.ShaderMaterial({
+      uniforms: { map: { value: map }, lights: { value: lights }, spin: { value: new THREE.Matrix3() } },
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        uniform mat3 spin;
+        varying vec2 vUv;
+        varying vec3 vN;
+        void main() {
+          vUv = uv;
+          vN = spin * normal;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          #include <logdepthbuf_vertex>
+        }`,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        uniform sampler2D map;
+        uniform sampler2D lights;
+        varying vec2 vUv;
+        varying vec3 vN;
+        void main() {
+          #include <logdepthbuf_fragment>
+          float d = dot(normalize(vN), vec3(-1.0, 0.0, 0.0));
+          float day = smoothstep(-0.12, 0.3, d);
+          float night = 1.0 - smoothstep(-0.22, 0.02, d);
+          vec3 col = texture2D(map, vUv).rgb * (0.03 + 1.15 * day);
+          col += texture2D(lights, vUv).rgb * night * 1.5;
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+    });
+  }
+
   // Flames for a scorching planet: a churning fiery shell, a flickering glow
   // and a tail of gas being blasted off, pointing away from its star (+x).
   _addFlames(group, r) {
@@ -633,7 +705,9 @@ export class SolarSystem {
   _makeBodyMesh(data, radius) {
     if (isBlackHole(data)) return this._makeBlackHole(data, radius);
     let mat;
-    if (data.type === 'Star') {
+    if (data.cityLights) {
+      mat = this._makeLivingWorldMaterial(data);
+    } else if (data.type === 'Star') {
       // Stars are self-luminous, so an unlit bright material gives the right
       // "glowing" look without needing their own light sources.
       mat = new THREE.MeshBasicMaterial({ map: buildStarTexture(), color: data.color || 0xffffff });
@@ -679,6 +753,10 @@ export class SolarSystem {
       mesh = new THREE.Mesh(geo, mat);
     }
     mesh.userData.bodyId = data.id;
+    if (data.cityLights) {
+      // keep the day/night line fixed to the star while the surface spins under it
+      mesh.onBeforeRender = () => mat.uniforms.spin.value.setFromMatrix4(mesh.matrix);
+    }
     // Give big stars a soft glow halo (same sprite the Sun uses)
     if (data.type === 'Star') {
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -854,9 +932,13 @@ export class SolarSystem {
     // camera arrives over the day side instead of a black night side.
     const sunPos = new THREE.Vector3();
     this.root.getWorldPosition(sunPos);
+    // A planet of another star is lit by that star, not by our Sun.
+    const host = entry.parentId && this.bodies.get(entry.parentId);
+    if (entry.data.cityLights && host) host.object3D.getWorldPosition(sunPos);
     const toSun = sunPos.sub(target).setY(0);
     if (entry.data.type !== 'Star' && toSun.lengthSq() > 1e-6) {
-      toSun.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.6);
+      // city-light worlds are approached side-on, so both the day side and the lit-up night side show
+      toSun.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), entry.data.cityLights ? 1.45 : 0.6);
       offset.set(toSun.x * radius * 2.2, radius * 0.6, toSun.z * radius * 2.2);
     }
     const camTarget = target.clone().add(offset);

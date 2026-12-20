@@ -1113,6 +1113,39 @@ export const DWARF_PLANETS = [
       }
     ]
   },
+  {
+    id: 'kepler452',
+    name: 'Kepler-452',
+    type: 'Star',
+    radiusKm: 773000,       // ~1.11 R☉
+    distanceAU: 300,        // nominal — really about 1,800 light-years away
+    sceneDistanceOverride: 260,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 24 * 20,
+    tiltDeg: 0,
+    color: 0xfff0c8,        // yellow, almost the same colour as the Sun (class G2)
+    description:
+      'A yellow star about 1,800 light-years away in the constellation Cygnus, and very nearly a twin of our Sun: the same type, almost the same temperature, just 11% wider and about 20% brighter. It is older, though, at around 6 billion years against the Sun\'s 4.6 billion. Its planet Kepler-452b was found by NASA\'s Kepler space telescope in 2015.',
+    moons: [
+      {
+        id: 'kepler452b', name: 'Kepler-452b', type: 'Super-Earth exoplanet',
+        radiusKm: 10400,          // ~1.63 Earth radii
+        sceneRadiusOverride: 1.0,
+        distanceKm: 157000000,    // 1.05 AU
+        orbitRadii: 4.5,
+        orbitalDays: 384.8,
+        rotationHours: 30,        // unknown — a guess for the model
+        tiltDeg: 0,
+        color: 0x3a6ea8,
+        surface: 'earth',
+        cityLights: true,
+        description:
+          'Nicknamed "Earth 2.0" and "Earth\'s older cousin". It was the first near-Earth-sized planet found in the habitable zone of a star like the Sun, the region where it is neither too hot nor too cold for liquid water. Its year is 385 days, only 20 days longer than ours. It is about 60% wider than Earth, a "super-Earth", so if it is rocky its gravity would be roughly twice as strong. Nobody knows what it really looks like: it is too far away to see any surface, and it may even be a small gassy world. The oceans, continents and city lights on the night side here are pure imagination, showing what it might be like if somebody lived there. No sign of life has been found.'
+      }
+    ]
+  },
 ];
 
 // Convenience flat list
