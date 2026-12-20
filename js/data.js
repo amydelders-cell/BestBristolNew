@@ -1146,6 +1146,94 @@ export const DWARF_PLANETS = [
       }
     ]
   },
+  {
+    id: 'l9859',
+    name: 'L 98-59',
+    type: 'Star',
+    radiusKm: 211000,       // ~0.30 R☉ red dwarf
+    distanceAU: 250,        // nominal — really about 35 light-years away
+    sceneDistanceOverride: 205,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 24 * 80,
+    tiltDeg: 0,
+    color: 0xff8a5a,        // cool red dwarf (class M3, ~3,400 K)
+    description:
+      'A small, cool red dwarf star about 35 light-years away in the southern constellation Volans, the Flying Fish. It is less than a third as wide as the Sun and gives off only about 1% of its light. Five planets are known around it, named b, c, d, e and f, all packed in closer than Mercury is to our Sun. Three were found by NASA\'s TESS space telescope in 2019 when they passed in front of the star, and two more by the wobble they give it. Being so close to us, it is one of the best systems for studying small planets.',
+    moons: [
+      {
+        id: 'l9859b', name: 'L 98-59 b', type: 'Exoplanet',
+        radiusKm: 5350,
+        sceneRadiusOverride: 0.2,
+        distanceKm: 3340000,
+        orbitRadii: 3,
+        orbitalDays: 2.253,
+        rotationHours: 2.253 * 24, // probably tidally locked
+        tiltDeg: 0,
+        color: 0xb0623a,
+        surface: 'mars',
+        description:
+          'The innermost planet and the smallest of the family: about 85% as wide as Earth and less than half as heavy, similar to Venus cut in half. Its year lasts just two and a quarter days. It is squeezed and stretched by its star and its neighbours, which probably heats its insides and may make it one of the most volcanic worlds known, a bit like Jupiter\'s moon Io. The James Webb telescope has found hints of a thin atmosphere containing sulphur dioxide, a gas that volcanoes give off. That result is not yet certain.'
+      },
+      {
+        id: 'l9859c', name: 'L 98-59 c', type: 'Exoplanet',
+        radiusKm: 8480,
+        sceneRadiusOverride: 0.3,
+        distanceKm: 5070000,
+        orbitRadii: 4.2,
+        orbitalDays: 3.691,
+        rotationHours: 3.691 * 24, // probably tidally locked
+        tiltDeg: 0,
+        color: 0x9a8f84,
+        surface: 'rocky',
+        description:
+          'The second planet: a rocky super-Earth about a third wider than Earth and roughly twice as heavy, with a year of 3.7 days. It is very hot, far too hot for oceans, and is thought to be a bare, baked world of rock.'
+      },
+      {
+        id: 'l9859d', name: 'L 98-59 d', type: 'Exoplanet',
+        radiusKm: 10390,
+        sceneRadiusOverride: 0.33,
+        distanceKm: 7390000,
+        orbitRadii: 5.6,
+        orbitalDays: 7.451,
+        rotationHours: 7.451 * 24, // probably tidally locked
+        tiltDeg: 0,
+        color: 0x4a78c8,
+        surface: 'neptune',
+        description:
+          'The third planet, about 1.6 times as wide as Earth but surprisingly light for its size. That means it cannot be solid rock all the way through: it may be up to a third water, or wrapped in a thick, steamy atmosphere. Its year lasts seven and a half days. It is drawn as a blue water world here, which is a guess.'
+      },
+      {
+        id: 'l9859e', name: 'L 98-59 e', type: 'Exoplanet',
+        radiusKm: 8900,
+        sceneRadiusOverride: 0.34,
+        distanceKm: 10650000,
+        orbitRadii: 7.2,
+        orbitalDays: 12.83,
+        rotationHours: 12.83 * 24, // probably tidally locked
+        tiltDeg: 0,
+        color: 0xd8c090,
+        surface: 'venusian',
+        description:
+          'The fourth planet, weighing at least 2.8 times as much as Earth, with a year of nearly 13 days. It never passes in front of its star from our point of view, so it was found only by the tiny wobble its gravity gives the star. That means nobody has measured its size or knows what it is made of. It is probably too hot for liquid water, a bit like Venus, which is how it is drawn here.'
+      },
+      {
+        id: 'l9859f', name: 'L 98-59 f', type: 'Exoplanet',
+        radiusKm: 8900,
+        sceneRadiusOverride: 0.36,
+        distanceKm: 15700000,
+        orbitRadii: 9,
+        orbitalDays: 23.07,
+        rotationHours: 23.07 * 24, // probably tidally locked
+        tiltDeg: 0,
+        color: 0x3a6ea8,
+        surface: 'earth',
+        description:
+          'The fifth and outermost planet, confirmed in 2025. It weighs at least 2.8 times as much as Earth and its year lasts 23 days. Although it is far closer to its star than Mercury is to the Sun, the star is so dim that planet f gets about as much warmth as Earth does, which puts it in the habitable zone where liquid water might exist. Like planet e, it never crosses the face of its star, so its size and what it is made of are unknown. The oceans and land shown here are imagined.'
+      }
+    ]
+  },
 ];
 
 // Convenience flat list
