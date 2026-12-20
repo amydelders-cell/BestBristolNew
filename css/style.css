@@ -231,3 +231,16 @@ button.primary:hover:not(:disabled) { background: #1f68d4; }
 #sun-fate.hidden { display: none; }
 #sun-fate h3 { margin: 0 0 0.5rem; font-size: 0.9rem; font-weight: 600; }
 #fate-note { margin-top: 0.5rem; max-width: none; }
+
+/* Landing on a world */
+#land-btn, #surface-back {
+  margin-top: 0.7rem; width: 100%; padding: 0.6rem 0.8rem; font-size: 0.95rem; font-weight: 600;
+  color: #fff; background: var(--accent, #2f6fe0); border: 0; border-radius: 10px; cursor: pointer;
+}
+#land-btn.hidden { display: none; }
+#surface-hud { position: fixed; left: 1rem; bottom: 1rem; max-width: min(26rem, calc(100vw - 2rem)); z-index: 30; }
+#surface-hud.hidden { display: none; }
+#surface-hud h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+#surface-hud p { margin: 0.3rem 0; font-size: 0.86rem; line-height: 1.4; }
+#surface-hud .surface-tip { color: var(--muted, #9aa); font-size: 0.78rem; }
+body.on-surface #controls, body.on-surface #info, body.on-surface #topbar { display: none; }

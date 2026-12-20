@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261220c';
-import { allBodies, SUN } from './data.js?v=20261220c';
+import { SolarSystem } from './scene.js?v=20261220d';
+import { allBodies, SUN } from './data.js?v=20261220d';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -115,6 +115,23 @@ const infoStats = document.getElementById('info-stats');
 const infoDesc = document.getElementById('info-desc');
 document.getElementById('info-close').addEventListener('click', () => info.classList.add('hidden'));
 
+// --- Landing on a world -------------------------------------------------------
+const landBtn = document.getElementById('land-btn');
+const surfaceHud = document.getElementById('surface-hud');
+landBtn.addEventListener('click', () => {
+  const cfg = sys.enterSurface(landBtn.dataset.body);
+  if (!cfg) return;
+  document.getElementById('surface-title').textContent = cfg.title;
+  document.getElementById('surface-note').textContent = cfg.note;
+  document.body.classList.add('on-surface');
+  surfaceHud.classList.remove('hidden');
+});
+document.getElementById('surface-back').addEventListener('click', () => {
+  sys.exitSurface();
+  document.body.classList.remove('on-surface');
+  surfaceHud.classList.add('hidden');
+});
+
 function showInfo(id) {
   const data = id === 'sun' ? SUN : flat.find((b) => b.id === id);
   if (!data) return;
@@ -143,6 +160,8 @@ function showInfo(id) {
   }
   infoDesc.textContent = data.description || '';
   document.getElementById('sun-fate').classList.toggle('hidden', id !== 'sun');
+  landBtn.classList.toggle('hidden', !sys.hasSurface(id));
+  landBtn.dataset.body = id;
   info.classList.remove('hidden');
 }
 

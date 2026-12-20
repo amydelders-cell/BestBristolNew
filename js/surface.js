@@ -1,0 +1,834 @@
+// "Standing on the surface" views. Each world gets a small hand-built scene:
+// ground (or a cloud deck for gas giants), a sky, its sun, and whatever else
+// would really be hanging in that sky. Lava, volcanoes and aliens are added
+// where the config asks for them.
+import * as THREE from 'three';
+import { buildSurfaceTexture } from './textures.js?v=20261220d';
+
+const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
+const SKY_D = 5000;            // distance at which sky bodies are drawn
+const DEG = Math.PI / 180;
+
+// ---------------------------------------------------------------------------
+// World settings. Angles: az 0 is straight ahead at the start, alt is height
+// above the horizon. `deg` is the real angular width as seen from the ground.
+// ---------------------------------------------------------------------------
+const sunAt = (au, extra = {}) => ({ deg: SUN_DEG / au, az: -38, alt: 28, color: 0xfff4dc, intensity: 2.6, ...extra });
+
+export const SURFACES = {
+  mercury: {
+    title: 'On the surface of Mercury',
+    note: 'No air, so the sky is black even in daytime. The Sun looks more than twice as wide as it does from Earth. Venus and Earth shine like bright stars.',
+    sky: { top: 0x000000, horizon: 0x000000, stars: true },
+    ground: { colors: [0x4a4642, 0x7d766e, 0xa59c92], amp: 5, freq: 0.02, craters: 26, rocks: 260, rockColor: 0x6a645e },
+    sun: sunAt(0.39),
+    bodies: [
+      { kind: 'point', name: 'Venus', color: 0xfff2c8, az: 24, alt: 30 },
+      { kind: 'point', name: 'Earth', color: 0x9cc8ff, az: 48, alt: 18 }
+    ]
+  },
+  venus: {
+    title: 'On the surface of Venus',
+    note: 'About 465 °C under crushing, thick clouds. The Sun is never seen, only a dim orange glow, and no stars or planets show through. The glowing lava is a guess: Venus has volcanoes and there are signs some are still active.',
+    sky: { top: 0x8a5a20, horizon: 0xd09a48 },
+    fog: [0xc48f44, 30, 300],
+    ground: { colors: [0x3a2414, 0x6e4a26, 0x94683a], amp: 4, freq: 0.022, rocks: 420, rockColor: 0x4a3018, slabs: true },
+    sun: sunAt(0.72, { visible: false, color: 0xffb060, intensity: 1.3, alt: 60 }),
+    ambient: [0xd8904a, 1.5],
+    lava: { level: -1.9 },
+    bodies: []
+  },
+  earth: {
+    title: 'On the surface of Earth',
+    note: 'Home. Blue sky, green hills, and the Moon up in the daytime sky.',
+    sky: { top: 0x2f6fd8, horizon: 0xbfdcff },
+    fog: [0xbfdcff, 120, 900],
+    ground: { colors: [0x3f7a2c, 0x5c9a3a, 0x8fae5a], amp: 7, freq: 0.012, rocks: 40, rockColor: 0x8a8a84 },
+    sun: sunAt(1),
+    ambient: [0xbcd8ff, 1.2],
+    trees: { n: 26, trunk: 0x6a4a2a, leaf: 0x2f7a2a },
+    bodies: [{ kind: 'body', id: 'moon', name: 'The Moon', deg: 0.52, az: 26, alt: 34 }]
+  },
+  moon: {
+    title: 'On the surface of the Moon',
+    note: 'Grey dust and craters under a black sky. Earth hangs in the same spot all the time and looks nearly four times as wide as the Moon does from Earth.',
+    sky: { top: 0x000000, horizon: 0x000000, stars: true },
+    ground: { colors: [0x56544f, 0x8c8a84, 0xb9b6ae], amp: 4, freq: 0.018, craters: 30, rocks: 200, rockColor: 0x7a7872 },
+    sun: sunAt(1),
+    bodies: [{ kind: 'body', id: 'earth', name: 'Earth', deg: 1.9, az: 22, alt: 36 }]
+  },
+  mars: {
+    title: 'On the surface of Mars',
+    note: 'Rusty dust and rocks under a butterscotch sky. The Sun looks about two-thirds as wide as from Earth. Its two small moons cross the sky, and Earth is a blue evening star.',
+    sky: { top: 0x9a7448, horizon: 0xe0b888 },
+    fog: [0xdcb284, 80, 700],
+    ground: { colors: [0x6e3418, 0xa8552a, 0xc98250], amp: 6, freq: 0.014, craters: 5, rocks: 520, rockColor: 0x7a3c20 },
+    sun: sunAt(1.52),
+    ambient: [0xe0b080, 1.0],
+    bodies: [
+      { kind: 'body', id: 'phobos', name: 'Phobos', deg: 0.2, az: 18, alt: 40 },
+      { kind: 'body', id: 'deimos', name: 'Deimos', deg: 0.04, az: 44, alt: 55 },
+      { kind: 'point', name: 'Earth', color: 0x9cc8ff, az: -12, alt: 16 }
+    ]
+  },
+  jupiter: {
+    title: 'Floating in the cloud tops of Jupiter',
+    note: 'Jupiter has no ground to stand on, so this is the view from a balloon among the clouds. The Sun is five times smaller than from Earth, and the four big moons are in the sky.',
+    sky: { top: 0x3a4a78, horizon: 0xe8cfa4 },
+    fog: [0xe2c79c, 100, 1100],
+    ground: { kind: 'cloud', colors: [0x9a6a40, 0xd8b88a, 0xf2e0bc], amp: 22, freq: 0.006 },
+    sun: sunAt(5.2),
+    ambient: [0xf0d8b0, 1.4],
+    bodies: [
+      { kind: 'body', id: 'io', name: 'Io', deg: 0.6, az: 10, alt: 34 },
+      { kind: 'body', id: 'europa', name: 'Europa', deg: 0.3, az: 30, alt: 48 },
+      { kind: 'body', id: 'ganymede', name: 'Ganymede', deg: 0.3, az: 52, alt: 30 },
+      { kind: 'body', id: 'callisto', name: 'Callisto', deg: 0.15, az: 72, alt: 44 }
+    ]
+  },
+  saturn: {
+    title: 'Floating in the cloud tops of Saturn',
+    note: 'No ground here either. From among the clouds the rings arch right across the sky. Titan, the biggest moon, is a small orange dot.',
+    sky: { top: 0x3c4a6a, horizon: 0xf0dcae },
+    fog: [0xecd8a8, 100, 1100],
+    ground: { kind: 'cloud', colors: [0xb8a070, 0xe6d2a0, 0xf6ecc8], amp: 18, freq: 0.006 },
+    sun: sunAt(9.5, { az: -60, alt: 22 }),
+    ambient: [0xf4e4b8, 1.4],
+    rings: true,
+    lookAz: 0, lookAlt: 24,
+    bodies: [{ kind: 'body', id: 'titan', name: 'Titan', deg: 0.25, az: 34, alt: 58 }]
+  },
+  uranus: {
+    title: 'Floating in the cloud tops of Uranus',
+    note: 'A cold, pale blue-green haze with no ground. The Sun is a tiny, bright dot. Its moons are dim specks.',
+    sky: { top: 0x1c4a5a, horizon: 0xa8e0e0 },
+    fog: [0xa4dcdc, 80, 900],
+    ground: { kind: 'cloud', colors: [0x6ab8c0, 0x9cd8dc, 0xd0f0f0], amp: 12, freq: 0.005 },
+    sun: sunAt(19.2),
+    ambient: [0xb8e8e8, 1.5],
+    bodies: [
+      { kind: 'body', id: 'titania', name: 'Titania', deg: 0.21, az: 16, alt: 36 },
+      { kind: 'body', id: 'ariel', name: 'Ariel', deg: 0.35, az: 40, alt: 26 }
+    ]
+  },
+  neptune: {
+    title: 'Floating in the cloud tops of Neptune',
+    note: 'Deep blue, freezing and stormy, with the fastest winds in the Solar System. The Sun is just a very bright star. Triton is the moon in the sky.',
+    sky: { top: 0x0a1a4a, horizon: 0x5a8ae0 },
+    fog: [0x5484d8, 80, 900],
+    ground: { kind: 'cloud', colors: [0x1c3c9a, 0x3c68d0, 0xa8c8f8], amp: 20, freq: 0.006 },
+    sun: sunAt(30),
+    ambient: [0x88aaf0, 1.5],
+    bodies: [{ kind: 'body', id: 'triton', name: 'Triton', deg: 0.47, az: 22, alt: 34 }]
+  },
+  pluto: {
+    title: 'On the surface of Pluto',
+    note: 'Frozen nitrogen plains and water-ice mountains in a dim twilight. The Sun is only a dazzling star. Charon never moves from its place in the sky and looks about seven times as wide as our Moon.',
+    sky: { top: 0x000004, horizon: 0x0c1830, stars: true },
+    ground: { colors: [0x8a7458, 0xc8b89c, 0xf0e8dc], amp: 9, freq: 0.012, craters: 4, rocks: 120, rockColor: 0xb0a590 },
+    sun: sunAt(39.5, { intensity: 1.5 }),
+    ambient: [0x8090b0, 0.5],
+    bodies: [{ kind: 'body', id: 'charon', name: 'Charon', deg: 3.8, az: 20, alt: 34 }]
+  },
+  io: {
+    title: 'On the surface of Io',
+    note: 'The most volcanic place in the Solar System: yellow sulphur ground, lakes of real lava and volcanoes that shoot plumes hundreds of kilometres high. Jupiter fills a huge patch of sky.',
+    sky: { top: 0x000000, horizon: 0x100800, stars: true },
+    ground: { colors: [0x5a4410, 0xc8a428, 0xe8d870], amp: 6, freq: 0.016, rocks: 180, rockColor: 0x8a7420 },
+    sun: sunAt(5.2, { az: -70, alt: 24, intensity: 2.2 }),
+    ambient: [0xffb060, 0.5],
+    lava: { level: -1.5 },
+    volcano: { az: -22, dist: 190 },
+    bodies: [{ kind: 'body', id: 'jupiter', name: 'Jupiter', deg: 19.5, az: 24, alt: 32 }]
+  },
+  kepler452b: {
+    title: 'On the surface of Kepler-452b',
+    note: 'Pure imagination! Nobody knows what Kepler-452b is like or whether anything lives there. If it does have land, air and friendly locals, it might look a bit like this. Its star would look almost exactly like our Sun.',
+    sky: { top: 0x2a78c8, horizon: 0xc8e8f0 },
+    fog: [0xc8e8f0, 120, 900],
+    ground: { colors: [0x2a7a4a, 0x58a850, 0xa8c868], amp: 6, freq: 0.012, rocks: 40, rockColor: 0x8a8a90 },
+    sun: sunAt(1, { deg: 0.56 }),
+    ambient: [0xc0e0ff, 1.2],
+    trees: { n: 22, trunk: 0x5a3a6a, leaf: 0x28a8a0 },
+    aliens: { color: 0x58d868, n: 5 },
+    houses: 4,
+    saucer: true,
+    bodies: []
+  },
+  l9859f: {
+    title: 'On the surface of L 98-59 f',
+    note: 'Pure imagination! Planet f sits in the habitable zone, but its size and surface are unknown. Its small red star would look about three times as wide as our Sun, and the sister planets would be bright lights in a pinkish sky.',
+    sky: { top: 0x5a3458, horizon: 0xf0b0a0 },
+    fog: [0xe8a898, 110, 800],
+    ground: { colors: [0x5a2a4a, 0x9a4a6a, 0xd890a0], amp: 6, freq: 0.012, rocks: 60, rockColor: 0x6a4a5a },
+    sun: sunAt(1, { deg: 1.53, color: 0xff9a6a, intensity: 2.2 }),
+    ambient: [0xffb0a0, 1.1],
+    trees: { n: 20, trunk: 0x3a2a4a, leaf: 0x2a2a3a },
+    aliens: { color: 0xb070f0, n: 5 },
+    houses: 3,
+    saucer: true,
+    bodies: [
+      { kind: 'body', id: 'l9859e', name: 'Planet e', deg: 0.2, az: 16, alt: 38 },
+      { kind: 'body', id: 'l9859d', name: 'Planet d', deg: 0.14, az: 36, alt: 50 },
+      { kind: 'point', name: 'Planet c', color: 0xffe0c0, az: 54, alt: 30 },
+      { kind: 'point', name: 'Planet b', color: 0xffc0a0, az: 68, alt: 20 }
+    ]
+  },
+  proximaB: {
+    title: 'On the surface of Proxima b',
+    note: 'Pure imagination! Proxima b is in its star\'s habitable zone, but nobody knows if it has air or water. Its red dwarf star would look three times as wide as our Sun, and the two bright stars of Alpha Centauri would shine nearby.',
+    sky: { top: 0x3a1c2a, horizon: 0xd88a68 },
+    fog: [0xd08462, 110, 800],
+    ground: { colors: [0x3a2a22, 0x7a5a40, 0xb89868], amp: 6, freq: 0.013, rocks: 160, rockColor: 0x4a3a30 },
+    sun: sunAt(1, { deg: 1.5, color: 0xff7a4a, intensity: 2.0 }),
+    ambient: [0xff9a78, 1.0],
+    trees: { n: 14, trunk: 0x2a2020, leaf: 0x181818 },
+    aliens: { color: 0xf0a030, n: 4 },
+    houses: 2,
+    bodies: [
+      { kind: 'point', name: 'Alpha Centauri A', color: 0xfff4d0, az: 22, alt: 42, big: true },
+      { kind: 'point', name: 'Alpha Centauri B', color: 0xffd8a0, az: 26, alt: 45, big: true }
+    ]
+  },
+  l9859b: {
+    title: 'On the surface of L 98-59 b',
+    note: 'A guess at a lava world. Planet b is squeezed by its star and neighbours and may be covered in volcanoes. The red star would look about fourteen times as wide as our Sun, and planet c would pass by looking bigger than our Moon.',
+    sky: { top: 0x140404, horizon: 0x6a1c08 },
+    fog: [0x5a1808, 60, 600],
+    ground: { colors: [0x180c08, 0x3a2018, 0x6a4030], amp: 6, freq: 0.016, rocks: 300, rockColor: 0x201410 },
+    sun: sunAt(1, { deg: 7.2, color: 0xff7a40, intensity: 2.4, az: -46, alt: 30 }),
+    ambient: [0xff7030, 0.9],
+    lava: { level: -1.2 },
+    volcano: { az: 18, dist: 170 },
+    bodies: [
+      { kind: 'body', id: 'l9859c', name: 'Planet c', deg: 0.57, az: 46, alt: 40 },
+      { kind: 'body', id: 'l9859d', name: 'Planet d', deg: 0.3, az: 66, alt: 28 }
+    ]
+  },
+  wasp121b: {
+    title: 'Floating in the clouds of WASP-121b',
+    note: 'A gas giant with no ground, glowing at about 2,500 °C. The clouds here are made of vaporised metal and its star fills nearly a third of the sky. Nothing could survive this, so it is an artist\'s guess.',
+    sky: { top: 0x3a0a04, horizon: 0xff8a30 },
+    fog: [0xf07a28, 60, 800],
+    ground: { kind: 'cloud', colors: [0x8a1404, 0xe8500c, 0xffc040], amp: 24, freq: 0.007, glow: [0xff4a08, 0.75] },
+    sun: sunAt(1, { deg: 31, color: 0xfff0d0, intensity: 3.0, az: 14, alt: 30 }),
+    ambient: [0xff8a40, 1.6],
+    embers: true,
+    bodies: []
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+function hash2(x, y, seed) {
+  let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
+  h = (h ^ (h >>> 13)) * 1274126177 | 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, y, seed) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const fx = x - xi, fy = y - yi;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed);
+  const c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y, seed, oct = 5) {
+  let amp = 0.5, f = 1, sum = 0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    sum += amp * vnoise(x * f, y * f, seed + i * 17);
+    norm += amp; amp *= 0.5; f *= 2.03;
+  }
+  return sum / norm;                         // 0..1
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function dirFrom(az, alt) {
+  const a = az * DEG, e = alt * DEG;
+  return new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a));
+}
+// Sky objects are drawn about three times their true width so they can be
+// made out on a small screen; things that are already huge are left alone.
+const shownDeg = (deg) => (deg < 2 ? Math.max(0.5, deg * 3) : Math.min(50, deg < 6 ? 6 + (deg - 2) * 0.6 : deg));
+
+let _glowTex = null;
+function glowTexture() {
+  if (_glowTex) return _glowTex;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.2, 'rgba(255,255,255,0.75)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.18)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return (_glowTex = new THREE.CanvasTexture(cv));
+}
+function labelSprite(text) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 96;
+  const ctx = cv.getContext('2d');
+  ctx.font = '600 44px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 10;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, 256, 48);
+  ctx.fillText(text, 256, 48);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+  sp.scale.set(SKY_D * 0.2, SKY_D * 0.2 * 96 / 512, 1);
+  sp.renderOrder = 20;
+  return sp;
+}
+
+// ---------------------------------------------------------------------------
+export class SurfaceView {
+  constructor(canvas, id, getData) {
+    this.cfg = SURFACES[id];
+    this.id = id;
+    this.canvas = canvas;
+    this.getData = getData;
+    this.t = 0;
+    this.anim = [];                       // per-frame callbacks
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(this.cfg.sky.horizon);
+    this.camera = new THREE.PerspectiveCamera(65, 1, 0.1, 80000);
+    this.camera.rotation.order = 'YXZ';
+    this.yaw = -(this.cfg.lookAz ?? 14) * DEG; this.pitch = (this.cfg.lookAlt ?? 13) * DEG;
+    this.seed = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
+    this.rand = rng(this.seed);
+
+    const cfg = this.cfg;
+    if (cfg.fog) this.scene.fog = new THREE.Fog(cfg.fog[0], cfg.fog[1], cfg.fog[2]);
+    this._buildSky();
+    this._buildLights();
+    this._buildGround();
+    if (cfg.lava) this._buildLava();
+    if (cfg.volcano) this._buildVolcano();
+    if (cfg.embers) this._buildEmbers();
+    if (cfg.rings) this._buildRings();
+    if (cfg.trees) this._buildTrees();
+    if (cfg.houses) this._buildHouses();
+    if (cfg.aliens) this._buildAliens();
+    if (cfg.saucer) this._buildSaucer();
+    this._buildSkyBodies();
+    this._bindLook();
+  }
+
+  // ---- terrain ------------------------------------------------------------
+  height(x, z) {
+    const g = this.cfg.ground, s = this.seed % 1000;
+    if (g.kind === 'cloud') {
+      return g.amp * (fbm(x * g.freq, z * g.freq, s, 4) - 0.5) * 2;
+    }
+    const dist = Math.hypot(x, z);
+    let h = g.amp * (fbm(x * g.freq, z * g.freq, s) - 0.5) * 2;
+    h += g.amp * 0.12 * (fbm(x * g.freq * 7, z * g.freq * 7, s + 91, 3) - 0.5);
+    // far-off hills so the horizon isn't a ruler line
+    h += g.amp * 5 * smooth(140, 340, dist) * fbm(x * 0.006 + 40, z * 0.006, s + 5, 4);
+    for (const c of this.craters || []) {
+      const d = Math.hypot(x - c.x, z - c.z) / c.r;
+      if (d < 1.5) {
+        if (d < 1) h -= c.r * 0.2 * (1 - d * d);
+        h += c.r * 0.07 * Math.exp(-Math.pow((d - 1) / 0.16, 2));   // raised rim
+      }
+    }
+    // a level patch to stand on
+    return h * smooth(2, 22, dist) + 0.0;
+  }
+
+  _buildGround() {
+    const g = this.cfg.ground, r = this.rand;
+    this.craters = [];
+    for (let i = 0; i < (g.craters || 0); i++) {
+      const a = r() * Math.PI * 2, d = 18 + r() * 240;
+      this.craters.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: 4 + r() * r() * 34 });
+    }
+    const cloud = g.kind === 'cloud';
+    const SIZE = cloud ? 2400 : 760, SEG = 170;
+    const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    const c0 = new THREE.Color(g.colors[0]), c1 = new THREE.Color(g.colors[1]), c2 = new THREE.Color(g.colors[2]);
+    const tmp = new THREE.Color(), lavaLevel = this.cfg.lava ? this.cfg.lava.level : null;
+    const s = this.seed % 1000;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const h = this.height(x, z);
+      pos.setY(i, h);
+      let t;
+      if (cloud) t = 0.5 + h / (g.amp * 2) + (vnoise(x * 0.004, z * 0.03, s + 3) - 0.5) * 0.5;   // streaky bands
+      else t = 0.5 + h / (g.amp * 2.4) + (fbm(x * 0.05, z * 0.05, s + 44, 3) - 0.5) * 0.7;
+      t = Math.min(1, Math.max(0, t));
+      if (t < 0.5) tmp.copy(c0).lerp(c1, t * 2); else tmp.copy(c1).lerp(c2, (t - 0.5) * 2);
+      if (lavaLevel !== null) {
+        // scorched black crust around the lava, with a hot rim right at its edge
+        const k = smooth(lavaLevel + 2.2, lavaLevel + 0.2, h);
+        tmp.lerp(new THREE.Color(0x120806), k * 0.85);
+        tmp.lerp(new THREE.Color(0xff5a10), smooth(lavaLevel + 0.5, lavaLevel, h) * 0.6);
+      }
+      col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    if (g.glow) { mat.emissive = new THREE.Color(g.glow[0]); mat.emissiveIntensity = g.glow[1]; }
+    const ground = new THREE.Mesh(geo, mat);
+    this.scene.add(ground);
+
+    if (cloud) {
+      // drift the cloud deck slowly and hover well above it
+      this.eyeY = g.amp + 14;
+      this.anim.push((t) => { ground.position.x = Math.sin(t * 0.02) * 60; });
+    } else {
+      this.eyeY = this.height(0, 0) + 1.7;
+    }
+    this.camera.position.set(0, this.eyeY, 0);
+
+    if (g.rocks) {
+      const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+      const rocks = new THREE.InstancedMesh(rockGeo, new THREE.MeshStandardMaterial({ color: g.rockColor, roughness: 1, flatShading: true }), g.rocks);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+      for (let i = 0; i < g.rocks; i++) {
+        const a = r() * Math.PI * 2, d = 3 + Math.pow(r(), 1.6) * 150;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        const big = r() < 0.06 ? 2.5 : 1;
+        const base = (0.12 + r() * r() * 0.9) * big;
+        sc.set(base * (0.7 + r() * 0.8), base * (g.slabs ? 0.25 : 0.5 + r() * 0.6), base * (0.7 + r() * 0.8));
+        e.set(r() * 0.6, r() * 6.28, r() * 0.6);
+        q.setFromEuler(e);
+        p.set(x, this.height(x, z) + sc.y * 0.3, z);
+        if (lavaLevel !== null && p.y < lavaLevel + 0.4) sc.setScalar(0.0001);   // no rocks floating on lava
+        m.compose(p, q, sc);
+        rocks.setMatrixAt(i, m);
+      }
+      this.scene.add(rocks);
+    }
+  }
+
+  // ---- sky ---------------------------------------------------------------
+  _buildSky() {
+    const { top, horizon, stars } = this.cfg.sky;
+    const R = 40000;
+    const geo = new THREE.SphereGeometry(R, 32, 24);
+    const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+    const ct = new THREE.Color(top), ch = new THREE.Color(horizon), tmp = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const t = Math.pow(Math.max(0, pos.getY(i) / R), 0.55);
+      tmp.copy(ch).lerp(ct, t);
+      col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const dome = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+    dome.renderOrder = -10;
+    this.scene.add(dome);
+    this.dome = dome;
+
+    if (stars) {
+      const n = 1800, p = new Float32Array(n * 3), r = rng(99);
+      for (let i = 0; i < n; i++) {
+        const u = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+        p[i * 3] = s * Math.cos(a) * 30000; p[i * 3 + 1] = Math.abs(u) * 30000; p[i * 3 + 2] = s * Math.sin(a) * 30000;
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      const pts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, fog: false, depthWrite: false }));
+      pts.renderOrder = -9;
+      this.scene.add(pts);
+    }
+  }
+
+  _buildLights() {
+    const cfg = this.cfg, sun = cfg.sun;
+    this.sunDir = dirFrom(sun.az, sun.alt);
+    const light = new THREE.DirectionalLight(sun.color, sun.intensity);
+    light.position.copy(this.sunDir).multiplyScalar(100);
+    this.scene.add(light);
+    const amb = cfg.ambient || [0x8090a0, 0.12];
+    this.scene.add(new THREE.HemisphereLight(amb[0], this.cfg.ground.colors[0], amb[1]));
+  }
+
+  _placeSky(obj, dir, dist = SKY_D) {
+    obj.position.copy(dir).multiplyScalar(dist);
+    obj.position.y += this.eyeY;
+    this.scene.add(obj);
+  }
+
+  _buildSkyBodies() {
+    const sun = this.cfg.sun;
+    if (sun.visible !== false) {
+      const w = shownDeg(sun.deg);
+      const rad = SKY_D * Math.tan(w * DEG / 2);
+      const disc = new THREE.Mesh(new THREE.SphereGeometry(rad, 32, 24), new THREE.MeshBasicMaterial({ color: sun.color, fog: false, toneMapped: false }));
+      this._placeSky(disc, this.sunDir);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: sun.color, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+      const gs = Math.max(rad * 5, SKY_D * 0.16);
+      glow.scale.set(gs, gs, 1);
+      this._placeSky(glow, this.sunDir, SKY_D * 1.01);
+    }
+    for (const b of this.cfg.bodies || []) {
+      const dir = dirFrom(b.az, b.alt);
+      let w;
+      if (b.kind === 'point') {
+        w = b.big ? 1.6 : 1.0;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: b.color, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+        const s = SKY_D * Math.tan(w * 2.2 * DEG);
+        sp.scale.set(s, s, 1);
+        this._placeSky(sp, dir);
+      } else {
+        w = shownDeg(b.deg);
+        const rad = SKY_D * Math.tan(w * DEG / 2);
+        const data = this.getData(b.id);
+        const matOpts = { roughness: 1, metalness: 0, fog: false };
+        if (data && data.surface) {
+          matOpts.map = buildSurfaceTexture(data);
+          // a little self-glow so the unlit part is dim rather than invisible
+          matOpts.emissive = 0xffffff; matOpts.emissiveMap = matOpts.map; matOpts.emissiveIntensity = 0.3;
+        } else matOpts.color = (data && data.color) || 0xaaaaaa;
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(rad, 48, 32), new THREE.MeshStandardMaterial(matOpts));
+        mesh.rotation.y = 1.2;
+        this._placeSky(mesh, dir);
+        this.anim.push((t) => { mesh.rotation.y = 1.2 + t * 0.01; });
+      }
+      const label = labelSprite(b.name);
+      this._placeSky(label, dirFrom(b.az, b.alt - w / 2 - 1.6));
+    }
+  }
+
+  // Saturn's rings seen from inside the cloud tops: one enormous flat ring
+  // around the planet's centre far below, so it climbs over the horizon as an arch.
+  _buildRings() {
+    const R = 9000;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 1024;
+    const ctx = cv.getContext('2d'), c = 512, r = rng(5);
+    const inner = 1.24 / 2.27;
+    for (let i = 0; i < 260; i++) {
+      const f = inner + (i / 260) * (1 - inner);
+      const gapA = Math.abs(f - 0.86) < 0.012 ? 0.05 : 1;          // the dark Cassini gap
+      const a = (0.25 + r() * 0.6) * gapA * (f < 0.62 ? 0.45 : 1);
+      ctx.strokeStyle = `rgba(${225 + r() * 30 | 0},${205 + r() * 30 | 0},${165 + r() * 40 | 0},${a})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(c, c, c * f, 0, Math.PI * 2); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(R * 1.24, R * 2.27, 160, 1),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false })
+    );
+    const holder = new THREE.Group();
+    holder.position.set(0, -R, 0);
+    ring.rotation.x = -Math.PI / 2;
+    holder.rotation.x = 62 * DEG;            // seen from about 28° latitude, the ring plane stands 62° up from level
+    holder.add(ring);
+    ring.renderOrder = -5;
+    this.scene.add(holder);
+  }
+
+  // ---- fire and lava -------------------------------------------------------
+  _buildLava() {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      // tileable noise: blend four offset samples
+      const u = x / 256, v = y / 256;
+      const n = (ox, oy) => fbm((x + ox) * 0.03, (y + oy) * 0.03, 12, 4);
+      const k = n(0, 0) * (1 - u) * (1 - v) + n(-256, 0) * u * (1 - v) + n(0, -256) * (1 - u) * v + n(-256, -256) * u * v;
+      const t = smooth(0.32, 0.7, k), i = (y * 256 + x) * 4;
+      img.data[i] = 90 + 165 * t; img.data[i + 1] = 12 + 190 * t * t; img.data[i + 2] = 4 + 60 * t * t * t; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(26, 26);
+    const lava = new THREE.Mesh(new THREE.PlaneGeometry(760, 760), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    lava.rotation.x = -Math.PI / 2;
+    lava.position.y = this.cfg.lava.level;
+    this.scene.add(lava);
+    const glowLight = new THREE.HemisphereLight(0x000000, 0xff5a10, 1.4);   // orange light from below
+    this.scene.add(glowLight);
+    this.anim.push((t) => {
+      tex.offset.set(t * 0.006, t * 0.004);
+      glowLight.intensity = 1.3 + Math.sin(t * 2.1) * 0.25;
+    });
+  }
+
+  _buildVolcano() {
+    const v = this.cfg.volcano, d = dirFrom(v.az, 0);
+    const x = d.x * v.dist, z = d.z * v.dist, H = 62, base = this.height(x, z) - 6;
+    const cone = new THREE.Mesh(
+      new THREE.CylinderGeometry(9, 70, H, 28, 6, true),
+      new THREE.MeshStandardMaterial({ color: 0x1c1410, roughness: 1, flatShading: true })
+    );
+    // roughen the slopes
+    const p = cone.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const k = 1 + (hash2(i, 7, 3) - 0.5) * 0.16;
+      p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k);
+    }
+    cone.geometry.computeVertexNormals();
+    cone.position.set(x, base + H / 2, z);
+    this.scene.add(cone);
+    const top = new THREE.Vector3(x, base + H, z);
+    const crater = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xff6a18, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    crater.scale.set(60, 60, 1);
+    crater.position.copy(top);
+    this.scene.add(crater);
+
+    // fountain of glowing blobs: thrown up, pulled back down, then re-launched
+    const N = 420, pos = new Float32Array(N * 3), vel = [], r = rng(31);
+    const launch = (i) => {
+      pos[i * 3] = top.x + (r() - 0.5) * 6; pos[i * 3 + 1] = top.y; pos[i * 3 + 2] = top.z + (r() - 0.5) * 6;
+      const a = r() * Math.PI * 2, sp = r() * 13;
+      vel[i] = [Math.cos(a) * sp, 26 + r() * 34, Math.sin(a) * sp];
+    };
+    for (let i = 0; i < N; i++) { launch(i); const pre = r() * 5; pos[i * 3] += vel[i][0] * pre; pos[i * 3 + 1] += vel[i][1] * pre - 7 * pre * pre; pos[i * 3 + 2] += vel[i][2] * pre; vel[i][1] -= 14 * pre; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+      map: glowTexture(), color: 0xff8a20, size: 5, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+    }));
+    pts.frustumCulled = false;
+    this.scene.add(pts);
+    this.anim.push((t, dt) => {
+      for (let i = 0; i < N; i++) {
+        const w = vel[i];
+        w[1] -= 14 * dt;
+        pos[i * 3] += w[0] * dt; pos[i * 3 + 1] += w[1] * dt; pos[i * 3 + 2] += w[2] * dt;
+        if (pos[i * 3 + 1] < base + 4) launch(i);
+      }
+      geo.attributes.position.needsUpdate = true;
+      crater.scale.setScalar(60 + Math.sin(t * 7) * 8);
+    });
+  }
+
+  _buildEmbers() {
+    const N = 500, pos = new Float32Array(N * 3), r = rng(77), sp = [];
+    for (let i = 0; i < N; i++) {
+      pos[i * 3] = (r() - 0.5) * 260; pos[i * 3 + 1] = this.eyeY - 30 + r() * 90; pos[i * 3 + 2] = (r() - 0.5) * 260;
+      sp.push(3 + r() * 9);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+      map: glowTexture(), color: 0xffb040, size: 1.6, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+    }));
+    pts.frustumCulled = false;
+    this.scene.add(pts);
+    this.anim.push((t, dt) => {
+      for (let i = 0; i < N; i++) {
+        pos[i * 3 + 1] += sp[i] * dt;
+        pos[i * 3] += Math.sin(t * 0.7 + i) * dt * 2;
+        if (pos[i * 3 + 1] > this.eyeY + 60) pos[i * 3 + 1] = this.eyeY - 30;
+      }
+      geo.attributes.position.needsUpdate = true;
+    });
+  }
+
+  // ---- life (all imaginary) -----------------------------------------------
+  _spot(minD, maxD, azMin = -70, azMax = 70) {
+    const r = this.rand;
+    for (let k = 0; k < 30; k++) {
+      const d = minD + r() * (maxD - minD), dir = dirFrom(azMin + r() * (azMax - azMin), 0);
+      const x = dir.x * d, z = dir.z * d;
+      if (!(this._taken || []).some((p) => Math.hypot(p[0] - x, p[1] - z) < 2.6)) {
+        (this._taken = this._taken || []).push([x, z]);
+        return [x, this.height(x, z), z];
+      }
+    }
+    return [0, this.height(0, -minD), -minD];
+  }
+
+  _buildTrees() {
+    const t = this.cfg.trees, r = this.rand;
+    const trunkM = new THREE.MeshStandardMaterial({ color: t.trunk, roughness: 1 });
+    const leafM = new THREE.MeshStandardMaterial({ color: t.leaf, roughness: 1, flatShading: true });
+    for (let i = 0; i < t.n; i++) {
+      const [x, y, z] = this._spot(14, 110, -180, 180);
+      const g = new THREE.Group(), h = 1.6 + r() * 2.4;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.2, h, 8), trunkM);
+      trunk.position.y = h / 2;
+      const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + r() * 0.8, 1), leafM);
+      leaf.position.y = h + 0.5;
+      leaf.scale.y = 0.8 + r() * 0.5;
+      g.add(trunk, leaf);
+      g.position.set(x, y - 0.1, z);
+      this.scene.add(g);
+    }
+  }
+
+  _buildHouses() {
+    const r = this.rand;
+    const wallM = new THREE.MeshStandardMaterial({ color: 0xe8e4f0, roughness: 0.6 });
+    const winM = new THREE.MeshBasicMaterial({ color: 0xffe08a });
+    const doorM = new THREE.MeshStandardMaterial({ color: 0x4a3a5a });
+    for (let i = 0; i < this.cfg.houses; i++) {
+      const [x, y, z] = this._spot(20, 42, -60, 60);
+      const g = new THREE.Group(), R = 1.8 + r() * 1.2;
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(R, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), wallM));
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.2, 0.2), doorM);
+      door.position.set(0, 0.6, R * 0.97);
+      g.add(door);
+      for (const a of [-0.7, 0.7, 2.2, -2.2]) {
+        const w = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), winM);
+        w.position.set(Math.sin(a) * R * 0.86, R * 0.45, Math.cos(a) * R * 0.86);
+        g.add(w);
+      }
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6), doorM);
+      mast.position.y = R + 0.6;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff5050 }));
+      bulb.position.y = R + 1.2;
+      g.add(mast, bulb);
+      g.position.set(x, y - 0.15, z);
+      g.lookAt(0, y - 0.15, 0);
+      this.scene.add(g);
+    }
+  }
+
+  _makeAlien(color) {
+    const r = this.rand;
+    const skin = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
+    const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const black = new THREE.MeshBasicMaterial({ color: 0x101010 });
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.5, 6, 14), skin);
+    body.position.y = 0.75;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 16), skin);
+    head.position.y = 1.52;
+    head.scale.set(1.15, 1, 1);
+    g.add(body, head);
+    const eyes = r() < 0.3 ? [0] : [-0.15, 0.15];           // some have just one big eye
+    for (const ex of eyes) {
+      const big = eyes.length === 1 ? 1.5 : 1;
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11 * big, 12, 10), white);
+      eye.position.set(ex, 1.58, 0.31);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05 * big, 10, 8), black);
+      pupil.position.set(ex, 1.58, 0.31 + 0.09 * big);
+      g.add(eye, pupil);
+    }
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 6, 12, Math.PI), black);
+    smile.position.set(0, 1.42, 0.33);
+    smile.rotation.z = Math.PI;
+    g.add(smile);
+    for (const ax of [-0.16, 0.16]) {
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 6), skin);
+      stalk.position.set(ax, 2.0, 0);
+      stalk.rotation.z = -ax * 1.6;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff080 }));
+      ball.position.set(ax * 1.9, 2.2, 0);
+      g.add(stalk, ball);
+    }
+    for (const lx of [-0.14, 0.14]) {
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.25, 4, 8), skin);
+      leg.position.set(lx, 0.2, 0);
+      g.add(leg);
+    }
+    const mkArm = (side) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.3, 1.1, 0);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.45, 4, 8), skin);
+      arm.position.y = -0.28;
+      pivot.add(arm);
+      g.add(pivot);
+      return pivot;
+    };
+    const left = mkArm(-1), right = mkArm(1);
+    left.rotation.z = -0.35;
+    return { g, right, left };
+  }
+
+  _buildAliens() {
+    const a = this.cfg.aliens, r = this.rand;
+    for (let i = 0; i < a.n; i++) {
+      const al = this._makeAlien(a.color);
+      const [x, y, z] = i === 0 ? [2.6, this.height(2.6, -5), -5] : this._spot(5, 15, -20, 70);
+      const s = 0.8 + r() * 0.5, ph = r() * 6;
+      al.g.scale.setScalar(s);
+      al.g.position.set(x, y, z);
+      al.g.lookAt(0, y, 0);                    // face the visitor
+      this.scene.add(al.g);
+      const hopper = r() < 0.5;
+      this.anim.push((t) => {
+        al.right.rotation.z = 2.5 + Math.sin(t * 7 + ph) * 0.45;     // waving hello
+        al.g.position.y = y + (hopper ? Math.abs(Math.sin(t * 3 + ph)) * 0.25 : Math.sin(t * 2 + ph) * 0.03);
+      });
+    }
+  }
+
+  _buildSaucer() {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.SphereGeometry(2.4, 28, 14), new THREE.MeshStandardMaterial({ color: 0xb8c0cc, metalness: 0.7, roughness: 0.3 }));
+    hull.scale.y = 0.22;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x80e8ff, transparent: true, opacity: 0.7, roughness: 0.1 }));
+    dome.position.y = 0.3;
+    g.add(hull, dome);
+    const lights = [];
+    for (let i = 0; i < 8; i++) {
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe060 }));
+      l.position.set(Math.cos(i / 8 * 6.283) * 2.0, -0.2, Math.sin(i / 8 * 6.283) * 2.0);
+      g.add(l); lights.push(l);
+    }
+    this.scene.add(g);
+    this.anim.push((t) => {
+      const a = t * 0.25;
+      g.position.set(Math.sin(a) * 34, this.eyeY + 11 + Math.sin(t * 0.9) * 1.5, -30 + Math.cos(a) * 16);
+      g.rotation.y = t * 1.5;
+      g.rotation.z = Math.sin(t * 0.9) * 0.08;
+      lights.forEach((l, i) => l.material.color.setHex(((t * 4 + i) | 0) % 2 ? 0xffe060 : 0xff5080));
+    });
+  }
+
+  // ---- looking around -------------------------------------------------------
+  _bindLook() {
+    let last = null;
+    this._down = (e) => { last = { x: e.clientX, y: e.clientY, id: e.pointerId }; };
+    this._move = (e) => {
+      if (!last || e.pointerId !== last.id) return;
+      this.yaw += (e.clientX - last.x) * 0.004;
+      this.pitch = Math.min(1.45, Math.max(-0.45, this.pitch + (e.clientY - last.y) * 0.004));
+      last.x = e.clientX; last.y = e.clientY;
+    };
+    this._up = () => { last = null; };
+    this.canvas.addEventListener('pointerdown', this._down);
+    window.addEventListener('pointermove', this._move);
+    window.addEventListener('pointerup', this._up);
+    window.addEventListener('pointercancel', this._up);
+  }
+
+  update(dt) {
+    this.t += dt;
+    for (const f of this.anim) f(this.t, dt);
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
+    if (this.camera.aspect !== w / h) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+    this.camera.position.set(0, this.eyeY, 0);
+    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    this.dome.position.copy(this.camera.position);
+  }
+
+  dispose() {
+    this.canvas.removeEventListener('pointerdown', this._down);
+    window.removeEventListener('pointermove', this._move);
+    window.removeEventListener('pointerup', this._up);
+    window.removeEventListener('pointercancel', this._up);
+    this.scene.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const m = o.material;
+      if (m) {
+        // surface textures are shared with the space view, so only free our own
+        if (m.map && m.map !== _glowTex && !o.isMesh) m.map.dispose();
+        m.dispose();
+      }
+    });
+  }
+}
