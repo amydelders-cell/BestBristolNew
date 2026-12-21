@@ -1,5 +1,5 @@
-import { SolarSystem } from './scene.js?v=20261220j';
-import { allBodies, SUN } from './data.js?v=20261220j';
+import { SolarSystem } from './scene.js?v=20261221a';
+import { allBodies, SUN } from './data.js?v=20261221a';
 
 const canvas = document.getElementById('scene');
 const loading = document.getElementById('loading');
@@ -155,7 +155,7 @@ function playSound(name) {
 }
 
 // --- Landing and playing -------------------------------------------------------
-const ALIEN_WORLDS = ['kepler452b', 'l9859f', 'proximaB'];
+const ALIEN_WORLDS = ['kepler452b', 'l9859f', 'proximaB', 'hd20794d'];
 const saucerBtn = document.getElementById('saucer-btn');
 const upBtn = document.getElementById('up-btn');
 const downBtn = document.getElementById('down-btn');

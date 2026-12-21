@@ -1267,6 +1267,67 @@ export const DWARF_PLANETS = [
       }
     ]
   },
+  {
+    id: 'hd20794',
+    name: 'HD 20794',
+    type: 'Star',
+    radiusKm: 640000,       // ~0.92 R☉
+    distanceAU: 430,        // nominal — really about 20 light-years away
+    sceneDistanceOverride: 430,
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 24 * 35,
+    tiltDeg: 0,
+    color: 0xffe9b8,        // yellow, a little cooler than the Sun (class G6)
+    description:
+      'Also called 82 Eridani, this is a yellow star much like our Sun, just a little smaller and cooler, and one of our closest neighbours at only about 20 light-years away. It can be seen without a telescope from the southern half of the world, in the constellation Eridanus, the River. Three planets have been found around it, all heavier than Earth. The outermost, HD 20794 d, was confirmed in 2025 and spends part of its year in the habitable zone.',
+    moons: [
+      {
+        id: 'hd20794b', name: 'HD 20794 b', type: 'Exoplanet',
+        radiusKm: 8300,           // size not measured — an estimate from its mass
+        sceneRadiusOverride: 0.5,
+        distanceKm: 19000000,     // ~0.13 AU
+        orbitRadii: 3,
+        orbitalDays: 18.3,
+        rotationHours: 18.3 * 24,
+        tiltDeg: 0,
+        color: 0xa8866a,
+        surface: 'rocky',
+        description:
+          'The innermost planet, at least twice as heavy as Earth, with a year of just 18 days. It is far too close to its star for liquid water and is probably a hot, bare, rocky world. It has never been seen crossing its star, so its true size is not known.'
+      },
+      {
+        id: 'hd20794c', name: 'HD 20794 c', type: 'Exoplanet',
+        radiusKm: 9000,           // estimate
+        sceneRadiusOverride: 0.55,
+        distanceKm: 54000000,     // ~0.36 AU
+        orbitRadii: 4.6,
+        orbitalDays: 89.7,
+        rotationHours: 60,
+        tiltDeg: 0,
+        color: 0xd8c090,
+        surface: 'venusian',
+        description:
+          'The middle planet, around three times as heavy as Earth, with a year of about 90 days. It gets several times more heat than Earth does, so it is probably a scorched world, perhaps a bit like Venus, which is how it is drawn here. Its size and what it is made of are not known.'
+      },
+      {
+        id: 'hd20794d', name: 'HD 20794 d', type: 'Super-Earth exoplanet',
+        radiusKm: 12000,          // estimate — never measured
+        sceneRadiusOverride: 1.1,
+        distanceKm: 203000000,    // 1.36 AU on average
+        orbitRadii: 6.6,
+        orbitalDays: 647.6,
+        rotationHours: 28,        // unknown — a guess for the model
+        tiltDeg: 0,
+        color: 0x3a6ea8,
+        surface: 'earth',
+        cityLights: true,
+        description:
+          'A super-Earth at least six times as heavy as our planet, confirmed in 2025 after more than twenty years of watching its star wobble. Its year lasts 648 days. Its orbit is a stretched oval, not a circle: at its closest it is nearer to its star than Venus is to the Sun, and at its farthest it is out past where Mars would be. That means it swings in and out of the habitable zone, so any water might freeze and thaw with the seasons. Because it is so close to us, it is one of the best places for future telescopes to look for signs of life. Nobody knows what it looks like: the oceans, land and city lights here are imagined, and it may even be a small gassy world. No life has been found.'
+      }
+    ]
+  },
 ];
 
 // Convenience flat list

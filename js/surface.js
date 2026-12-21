@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261220j';
-import { allBodies } from './data.js?v=20261220j';
+import { buildSurfaceTexture } from './textures.js?v=20261221a';
+import { allBodies } from './data.js?v=20261221a';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -416,7 +416,19 @@ function autoSurface(b) {
     const frozen = icy || (!host && ((planet || b).distanceAU || 1) > 4);   // everything out past Jupiter is deep-frozen
     notes.unshift(frozen ? 'Frozen ice and rock under a black, airless sky.' : 'Bare rock and dust under a black, airless sky.');
   }
+  let life = null;
+  if (!gas && b.cityLights) {
+    // An imagined living world: green hills, blue sky and friendly locals.
+    ground = { colors: [0x2a6a5a, 0x4aa060, 0xb0c870], amp: 6, freq: 0.012, rocks: 50, rockColor: 0x8a8a90 };
+    sky = { top: 0x2a68c0, horizon: 0xc0e0f0 };
+    fog = [0xc0e0f0, 120, 900];
+    ambient = [0xc0e0ff, 1.2];
+    life = { trees: { n: 22, trunk: 0x6a4a3a, leaf: 0xd86a8a }, aliens: { colors: [0x60c8f0, 0xf08050, 0xa0e060, 0xe070d0], n: 7 }, houses: 4, saucer: true };
+    notes.length = 0;
+    notes.push(`Pure imagination! Nobody knows what ${b.name} is like or whether anything lives there. If it has land, air and friendly locals, it might look a bit like this.`);
+  }
   if (b.type === 'Hypothetical planet') notes.unshift('This planet has never been seen and may not exist.');
+  if (life) return { title, note: notes.join(' '), sky, fog, ground, sun, ambient, bodies, ...life, auto: true };
   notes.push('The view is an artist\'s guess based on what is known.');
   return { title, note: notes.join(' '), sky, fog, ground, sun, ambient, bodies, embers: gas && b.fiery ? true : undefined, auto: true };
 }
@@ -430,7 +442,7 @@ const GRAVITY = {
   callisto: 0.126, titan: 0.138, triton: 0.079, enceladus: 0.0115, mimas: 0.0065, rhea: 0.027, iapetus: 0.023,
   dione: 0.024, tethys: 0.015, titania: 0.038, oberon: 0.035, ariel: 0.027, umbriel: 0.023, miranda: 0.008,
   kepler452b: 1.9, proximaB: 1.1, l9859b: 0.65, l9859c: 1.1, l9859d: 0.6, l9859f: 1.3, l9859e: 1.3,
-  wasp121b: 0.95, kelt9b: 2.0
+  wasp121b: 0.95, kelt9b: 2.0, hd20794d: 1.6
 };
 export function gravityOf(id) {
   if (GRAVITY[id] !== undefined) return GRAVITY[id];
