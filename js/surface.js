@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261229a';
-import { allBodies } from './data.js?v=20261229a';
+import { buildSurfaceTexture } from './textures.js?v=20261229b';
+import { allBodies } from './data.js?v=20261229b';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -296,7 +296,22 @@ function starSurface(b) {
 function blackHoleSurface(b) {
   const c = b.discColor || 0xffb060;
   const bodies = [{ kind: 'blackhole', name: b.name, color: c, deg: 46, az: 0, alt: 31 }];
-  (b.moons || []).forEach((m) => bodies.push({ kind: 'star', name: m.name, color: m.color, deg: 16, az: 72, alt: 30 }));
+  (b.moons || []).forEach((m) => bodies.push({ kind: 'star', name: m.name, color: m.color, deg: b.dormant ? 1.2 : 16, az: 72, alt: 30 }));
+  if (b.dormant) {
+    // nothing is falling in, so there is no bright disc: only darkness and bent starlight
+    bodies[0].color = 0xbcd0ff;
+    return {
+      title: `Hovering beside ${b.name}`,
+      note: 'Just for fun! This black hole is asleep: nothing is falling into it, so there is no glowing disc, only a perfectly black circle with a thin ring of bent starlight around it. The faint mist below is made up so you have something to fly over. Its companion star shines safely in the distance.',
+      sky: { top: 0x000000, horizon: 0x000000, stars: true },
+      fog: [0x000000, 250, 1500],
+      ground: { kind: 'cloud', colors: [0x04060a, 0x0c1220, 0x1c2840], amp: 5, freq: 0.004, glow: [0x1c2840, 0.5], hover: 16 },
+      sun: sunAt(1, { visible: false, color: 0xbcd0ff, intensity: 0.4, alt: 60 }),
+      ambient: [0x8090c0, 0.4],
+      lookAz: 0, lookAlt: 20,
+      bodies, auto: true
+    };
+  }
   return {
     title: `Hovering over the disc of ${b.name}`,
     note: 'Just for fun! Nothing could survive here. The glowing floor is the accretion disc: gas spiralling in at close to the speed of light and heated to millions of degrees. The black circle ahead is the event horizon, the edge that nothing, not even light, can come back from. A black hole has no surface to land on.',

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261229a';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261229b';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,8 +9,8 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261229a';
-import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261229a';
+} from './textures.js?v=20261229b';
+import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261229b';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -673,6 +673,15 @@ export class SolarSystem {
     }));
     photon.scale.set(radius * 2 * HALO, radius * 2 * HALO, 1);
     mesh.add(photon);
+    if (data.dormant) {
+      // A sleeping black hole has nothing falling in: no disc, no glow, only
+      // a faint ring of bent starlight to show where it is.
+      disc.visible = false;
+      glow.visible = false;
+      photon.material.color.setHex(0xbcd0ff);
+      photon.material.opacity = 0.85;
+      photon.scale.multiplyScalar(0.72);
+    }
 
     // Jets: twin beams shot out along the spin axis, above and below the disc.
     if (data.jets) {
@@ -924,7 +933,7 @@ export class SolarSystem {
     entry.object3D.getWorldPosition(target);
     // A black hole is framed from further back so its whole disc is in view.
     const radius = (entry.radius || SUN_RENDER_RADIUS) * (entry.object3D.scale.x || 1) *
-      (isBlackHole(entry.data) ? 3.3 : 1) *
+      (isBlackHole(entry.data) ? (entry.data.dormant ? 1.6 : 3.3) : 1) *
       // very wide ring systems are framed from further back too
       (entry.data.rings && entry.data.rings.outerKm / entry.data.radiusKm > 3
         ? entry.data.rings.outerKm / entry.data.radiusKm / 1.4 : 1);

@@ -1345,6 +1345,38 @@ export const DWARF_PLANETS = [
     description:
       'Possibly the biggest black hole known. Its name is said "Phoenix A-star". It sits at the centre of the Phoenix Cluster, a huge group of galaxies about 8.5 billion light-years away in the constellation Phoenix, and is thought to have around 100 billion times the mass of the Sun, even more than TON 618. If that is right, its event horizon is nearly 600 billion km across, about fifty times wider than the orbit of Pluto, and light would take about ten weeks to go once around it. The number is an estimate worked out from the galaxy around it, not a direct measurement, so the true mass could be quite different. The galaxy it lives in is also unusual: it is making hundreds of new stars every year. Hugely shrunk in this view.'
   },
+  {
+    id: 'gaiaBH1',
+    name: 'Gaia BH1',
+    type: 'Stellar black hole',
+    radiusKm: 28,           // event horizon for ~9.6 solar masses
+    distanceAU: 560,        // nominal — really about 1,560 light-years away
+    sceneDistanceOverride: 560,
+    sceneRadiusOverride: 1.5, // hugely enlarged so it can be seen at all
+    dormant: true,          // nothing is falling in, so it has no glowing disc
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 4,
+    tiltDeg: 10,
+    color: 0x000000,
+    description:
+      'The closest black hole to Earth that we know of, about 1,560 light-years away in the constellation Ophiuchus. It was found in 2022 by the Gaia space telescope, which spotted a Sun-like star being swung around by something heavy and invisible. That something is a black hole of nearly 10 times the Sun\'s mass, squeezed into a ball only about 56 km across. Unlike Cygnus X-1 it is "dormant": its star is too far away to lose any gas to it, so there is no glowing disc and no X-rays, and it is truly black. That is why it stayed hidden for so long. Astronomers think the galaxy holds millions more like it. It is drawn far bigger than true scale here, with a faint ring of bent starlight so you can find it.',
+    moons: [
+      {
+        id: 'gaiaBH1star', name: 'Gaia BH1 companion star', type: 'Star',
+        radiusKm: 690000,         // ~0.99 R☉ — almost a twin of the Sun
+        distanceKm: 209000000,    // ~1.4 AU
+        orbitRadii: 10,
+        orbitalDays: 185.6,
+        rotationHours: 24 * 25,
+        tiltDeg: 0,
+        color: 0xffedc0,
+        description:
+          'A star almost exactly like our Sun that circles the black hole Gaia BH1 every 186 days, at about the distance Mars is from the Sun. It is perfectly healthy and far enough away to be safe: the black hole is not feeding on it. The way this star wobbles as it orbits is the only reason we know the black hole is there.'
+      }
+    ]
+  },
 ];
 
 // Convenience flat list
