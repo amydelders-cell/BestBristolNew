@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261221a';
-import { allBodies } from './data.js?v=20261221a';
+import { buildSurfaceTexture } from './textures.js?v=20261229a';
+import { allBodies } from './data.js?v=20261229a';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn

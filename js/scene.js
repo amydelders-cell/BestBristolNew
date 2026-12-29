@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261221a';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261229a';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,8 +9,8 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261221a';
-import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261221a';
+} from './textures.js?v=20261229a';
+import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261229a';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -91,7 +91,7 @@ export class SolarSystem {
     this.starfield = buildStarfieldTexture();
     this.scene.background = this.starfield;
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.01, 60000);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.01, 140000);
     this.camera.position.set(0, 55, 150);
 
     // Root group lets us reposition / scale the whole system for AR placement.
@@ -118,7 +118,7 @@ export class SolarSystem {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.02;     // very close-in zoom for tiny dwarfs
-    this.controls.maxDistance = 30000;   // far enough out to reach the parked stars
+    this.controls.maxDistance = 48000;   // far enough out to reach the parked stars
     this.controls.target.set(0, 0, 0);
     this.followTarget = null;             // body the camera is locked onto
   }

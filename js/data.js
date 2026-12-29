@@ -1328,6 +1328,23 @@ export const DWARF_PLANETS = [
       }
     ]
   },
+  {
+    id: 'phoenixA',
+    name: 'Phoenix A*',
+    type: 'Ultramassive black hole',
+    radiusKm: 295000000000, // event horizon ~1,970 AU for ~100 billion solar masses
+    distanceAU: 12000,      // nominal — really about 8.5 billion light-years away
+    sceneDistanceOverride: 20000,
+    sceneRadiusOverride: 1300, // the biggest thing here, but still vastly shrunk from true scale
+    eccentricity: 0,
+    inclinationDeg: 0,
+    orbitalDays: 1e9,       // effectively stationary — not actually in solar orbit
+    rotationHours: 24 * 500,
+    tiltDeg: 14,
+    color: 0x000000,
+    description:
+      'Possibly the biggest black hole known. Its name is said "Phoenix A-star". It sits at the centre of the Phoenix Cluster, a huge group of galaxies about 8.5 billion light-years away in the constellation Phoenix, and is thought to have around 100 billion times the mass of the Sun, even more than TON 618. If that is right, its event horizon is nearly 600 billion km across, about fifty times wider than the orbit of Pluto, and light would take about ten weeks to go once around it. The number is an estimate worked out from the galaxy around it, not a direct measurement, so the true mass could be quite different. The galaxy it lives in is also unusual: it is making hundreds of new stars every year. Hugely shrunk in this view.'
+  },
 ];
 
 // Convenience flat list
