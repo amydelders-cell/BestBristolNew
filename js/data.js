@@ -1377,6 +1377,22 @@ export const DWARF_PLANETS = [
       }
     ]
   },
+  {
+    id: 'theia',
+    name: 'Theia',
+    type: 'Hypothetical planet',
+    radiusKm: 3390,          // thought to have been about the size of Mars
+    distanceAU: 1.0,
+    eccentricity: 0.0167,
+    orbitalDays: 365.25,
+    coOrbit: { with: 'earth', aheadDeg: 60 }, // shares Earth's orbit, 60° ahead (the L4 point)
+    rotationHours: 12,
+    tiltDeg: 10,
+    color: 0xa8674a,
+    surface: 'rocky',
+    description:
+      'A lost planet. Scientists think that about 4.5 billion years ago a world roughly the size of Mars shared Earth\'s orbit, travelling a little way ahead of the young Earth. Eventually it drifted, and the two smashed together in the biggest crash our planet has ever had. Most of Theia melted into the Earth, and the rock that was blasted into space clumped together to make the Moon. So Theia does not exist any more: it is shown here where it may have been before the crash, on the same path as Earth and going round the Sun in the same year. Nobody has ever seen it. The idea comes from Moon rocks, which are made of almost the same stuff as Earth, and some scientists think two huge blobs deep inside the Earth are leftover pieces of Theia. It is named after the mother of the Moon goddess in Greek myths.'
+  },
 ];
 
 // Convenience flat list

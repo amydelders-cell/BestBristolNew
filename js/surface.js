@@ -3,8 +3,8 @@
 // would really be hanging in that sky. Lava, volcanoes and aliens are added
 // where the config asks for them.
 import * as THREE from 'three';
-import { buildSurfaceTexture } from './textures.js?v=20261229b';
-import { allBodies } from './data.js?v=20261229b';
+import { buildSurfaceTexture } from './textures.js?v=20261230a';
+import { allBodies } from './data.js?v=20261230a';
 
 const SUN_DEG = 0.53;          // how wide the Sun looks from Earth, in degrees
 const SKY_D = 5000;            // distance at which sky bodies are drawn
@@ -57,6 +57,20 @@ export const SURFACES = {
     ground: { colors: [0x56544f, 0x8c8a84, 0xb9b6ae], amp: 4, freq: 0.018, craters: 30, rocks: 200, rockColor: 0x7a7872 },
     sun: sunAt(1),
     bodies: [{ kind: 'body', id: 'earth', name: 'Earth', deg: 1.9, az: 22, alt: 36 }]
+  },
+  theia: {
+    title: 'On the surface of Theia',
+    note: 'Imagined! Theia was destroyed 4.5 billion years ago, so nobody knows what it looked like. This is a guess: a young, hot world of dark rock with lava still glowing in the cracks. The bright blue-white dot is the young Earth, which has no Moon yet. The Moon will be made when these two worlds crash.',
+    sky: { top: 0x1a1210, horizon: 0x6a3a24 },
+    fog: [0x5a3020, 80, 700],
+    ground: { colors: [0x2a1a16, 0x5a3426, 0x8a5238], amp: 7, freq: 0.013, craters: 6, rocks: 480, rockColor: 0x3a2420 },
+    lava: { level: -3.2 },
+    volcano: { az: 150, dist: 260 },
+    sun: sunAt(1),
+    ambient: [0xe0a080, 0.9],
+    bodies: [
+      { kind: 'point', name: 'Earth (no Moon yet)', color: 0xbfe0ff, az: -14, alt: 20 }
+    ]
   },
   mars: {
     title: 'On the surface of Mars',
@@ -452,7 +466,7 @@ function autoSurface(b) {
 // Measured values where they are known; otherwise estimated from size and
 // what the body is made of.
 const GRAVITY = {
-  mercury: 0.38, venus: 0.9, earth: 1, moon: 0.166, mars: 0.38, jupiter: 2.53, saturn: 1.06, uranus: 0.89, neptune: 1.14,
+  theia: 0.38, mercury: 0.38, venus: 0.9, earth: 1, moon: 0.166, mars: 0.38, jupiter: 2.53, saturn: 1.06, uranus: 0.89, neptune: 1.14,
   pluto: 0.063, charon: 0.029, ceres: 0.029, vesta: 0.025, eris: 0.084, io: 0.183, europa: 0.134, ganymede: 0.146,
   callisto: 0.126, titan: 0.138, triton: 0.079, enceladus: 0.0115, mimas: 0.0065, rhea: 0.027, iapetus: 0.023,
   dione: 0.024, tethys: 0.015, titania: 0.038, oberon: 0.035, ariel: 0.027, umbriel: 0.023, miranda: 0.008,

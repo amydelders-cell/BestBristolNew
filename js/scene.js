@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261229b';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261230a';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,8 +9,8 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261229b';
-import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261229b';
+} from './textures.js?v=20261230a';
+import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261230a';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -264,7 +264,10 @@ export class SolarSystem {
     // so they never bunch up on one side.
     const parked = data.sceneDistanceOverride !== undefined;
     if (parked) this._parkCount = (this._parkCount || 0) + 1;
-    const perihelionRot = parked ? this._parkCount * 2.39996 : Math.random() * Math.PI * 2;
+    // A co-orbiting body (Theia) shares its host's orbit, a fixed angle ahead.
+    const coHost = data.coOrbit ? this.bodies.get(data.coOrbit.with) : null;
+    const perihelionRot = coHost ? coHost.perihelionRot
+      : parked ? this._parkCount * 2.39996 : Math.random() * Math.PI * 2;
     const inclination = THREE.MathUtils.degToRad(data.inclinationDeg || 0);
     orbitGroup.rotation.y = perihelionRot;
     orbitGroup.rotation.x = inclination;
@@ -286,7 +289,8 @@ export class SolarSystem {
       eccentricity: data.eccentricity || 0,
       perihelionRot,            // kept for reference (used when rebuilding)
       inclination,
-      angle: parked ? 0 : Math.random() * Math.PI * 2, // true anomaly
+      angle: coHost ? coHost.angle + THREE.MathUtils.degToRad(data.coOrbit.aheadDeg)
+        : parked ? 0 : Math.random() * Math.PI * 2, // true anomaly
       moons: []
     };
 
