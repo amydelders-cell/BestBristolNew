@@ -1393,6 +1393,23 @@ export const DWARF_PLANETS = [
     description:
       'A lost planet. Scientists think that about 4.5 billion years ago a world roughly the size of Mars shared Earth\'s orbit, travelling a little way ahead of the young Earth. Eventually it drifted, and the two smashed together in the biggest crash our planet has ever had. Most of Theia melted into the Earth, and the rock that was blasted into space clumped together to make the Moon. So Theia does not exist any more: it is shown here where it may have been before the crash, on the same path as Earth and going round the Sun in the same year. Nobody has ever seen it. The idea comes from Moon rocks, which are made of almost the same stuff as Earth, and some scientists think two huge blobs deep inside the Earth are leftover pieces of Theia. It is named after the mother of the Moon goddess in Greek myths.'
   },
+  {
+    id: 'ammonite',
+    name: 'Ammonite (2023 KQ14)',
+    type: 'Extreme TNO',
+    radiusKm: 150,          // roughly 220–380 km across; not well known
+    distanceAU: 252,        // semi-major axis
+    eccentricity: 0.74,
+    inclinationDeg: 11,
+    orbitalDays: 1461000,   // ~4,000 years
+    rotationHours: 10,      // unknown — a guess
+    tiltDeg: 0,
+    color: 0x7a3f3a,        // dark reddish-brown, as in the picture
+    tint: 0xa8605a,
+    surface: 'icy',
+    description:
+      'A small frozen world far beyond Pluto, nicknamed Ammonite after the spiral fossil shells, because it was found by a telescope project called FOSSIL. Its proper name is 2023 KQ14. It was first spotted in 2023 by the Subaru Telescope in Hawaii and announced in 2025. Ammonite is a "sednoid", like Sedna and 2012 VP113: it never comes closer to the Sun than about 66 times Earth\'s distance, swings out to more than 430 times, and takes about 4,000 years to go round once. It is thought to be somewhere between 220 and 380 km across. Its orbit points a different way from the other sednoids, which makes it a bit harder to believe in Planet Nine. Its colour here is a guess, as it has only ever been seen as a faint dot.'
+  },
 ];
 
 // Convenience flat list

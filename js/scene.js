@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
-import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261230a';
+import { SUN, PLANETS, DWARF_PLANETS, allBodies } from './data.js?v=20261230b';
 import {
   buildSurfaceTexture,
   buildEarthCloudsTexture,
@@ -9,8 +9,8 @@ import {
   buildSunTexture,
   buildStarTexture,
   buildStarfieldTexture
-} from './textures.js?v=20261230a';
-import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261230a';
+} from './textures.js?v=20261230b';
+import { getSurface, landableIds, SurfaceView } from './surface.js?v=20261230b';
 
 // Scale strategy:
 // - "Compressed" view shrinks the absurd distance ratios so all bodies fit on screen.
@@ -746,6 +746,9 @@ export class SolarSystem {
     } else {
       mat = new THREE.MeshStandardMaterial({ color: data.color || 0x888888, roughness: 0.9 });
     }
+
+    // Optional colour wash over the texture (Ammonite's dark red-brown)
+    if (data.tint !== undefined && mat.color) mat.color.setHex(data.tint);
 
     // Special "snowman" contact-binary geometry (Arrokoth). Two flattened
     // spheres joined along one axis to match the real shape.
